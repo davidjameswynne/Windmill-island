@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Windmill Island - 3D island adventure</title>
+<meta name="description" content="Explore islands, beat bosses, eat fruits, raid with friends. Play free in your browser or install it as an app.">
+<meta name="theme-color" content="#29b6ff"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;color:#10243a;background:linear-gradient(#29b6ff,#bdeaff 55%,#6cc04a 55%,#4a9a38);min-height:100vh}
+.w{max-width:880px;margin:0 auto;padding:28px 18px 60px}h1{font-size:clamp(36px,8vw,64px);margin:30px 0 6px;color:#fff;text-shadow:0 4px 0 #1676b8}
+p.s{font-size:19px;color:#073a62;margin:0 0 22px}.b{display:inline-block;padding:15px 26px;border-radius:14px;font-weight:800;font-size:19px;text-decoration:none;border:0;cursor:pointer;margin:6px 8px 6px 0}
+.p{background:#ffcc33;color:#3a2a00;box-shadow:0 5px 0 #c9971a}.i{background:#fff;color:#0a4a80;box-shadow:0 5px 0 #a8c6dc}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:34px}.c{background:rgba(255,255,255,.92);border-radius:16px;padding:14px 16px}.c b{display:block;margin-bottom:4px}
+.h{margin-top:26px;background:rgba(255,255,255,.92);border-radius:16px;padding:16px 18px;line-height:1.5}.h h2{margin:0 0 6px;font-size:20px}code{background:#e8f3fb;padding:1px 5px;border-radius:4px}
+#msg{margin:8px 0;color:#073a62;font-weight:600}
+</style></head><body><div class="w">
+<h1>Windmill Island</h1><p class="s">A 3D island adventure. Swim, fight bosses, find fruits and weapons, raid, and play with friends.</p>
+<a class="b p" href="/play">&#9654; Play now</a><button class="b i" id="inst" style="display:none">&#11015; Install app</button>
+<div id="msg"></div>
+<div class="g">
+<div class="c"><b>&#127965; Many islands</b>Windmill, Sunset, Lab, Dino, plus the whole New World.</div>
+<div class="c"><b>&#128025; Bosses</b>Giant fish, alien, T-Rex, Kraken, Zombie King, Referee, Bone Lord.</div>
+<div class="c"><b>&#127822; Fruits &amp; blades</b>Light, Dark, Dual Blades and Bone Katanas.</div>
+<div class="c"><b>&#9876; Raid</b>Survive 5 waves for $400,000.</div>
+<div class="c"><b>&#128101; Multiplayer</b>Join a server code and play with friends, with PvP arenas.</div>
+<div class="c"><b>&#128241; Play anywhere</b>Works on phone, tablet and computer. Install it like an app.</div></div>
+<div class="h" id="ios" style="display:none"><h2>Install on iPhone / iPad</h2>Open this page in Safari, tap the Share button, then <b>Add to Home Screen</b>.</div>
+<div class="h"><h2>Install on Android / computer</h2>Tap <b>Install app</b> above (or the browser menu &rarr; <b>Install app</b> / <b>Add to Home screen</b>). It then opens full screen with its own icon.</div>
+</div>
+<script>
+let dp=null;const b=document.getElementById('inst'),m=document.getElementById('msg');
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;b.style.display='inline-block'});
+b.onclick=async()=>{if(!dp)return;dp.prompt();const r=await dp.userChoice;m.textContent=r.outcome==='accepted'?'Installing...':'';dp=null;b.style.display='none'};
+addEventListener('appinstalled',()=>{m.textContent='Installed! Look for Windmill Island on your home screen.'});
+if(/iphone|ipad|ipod/i.test(navigator.userAgent))document.getElementById('ios').style.display='block';
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+</script></body></html>
