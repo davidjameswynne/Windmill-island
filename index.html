@@ -181,8 +181,10 @@ button{margin-top:12px;font:inherit;font-weight:700;font-size:18px;padding:10px 
 const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));document.body.appendChild(R.domElement);
 const S=new THREE.Scene();S.background=new THREE.Color(0x29b6ff);S.fog=new THREE.Fog(0x7fd4ff,90,230);
 const C=new THREE.PerspectiveCamera(55,1,.1,300);
-function rs(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()}
+let rsW=0,rsH=0;function rs(){rsW=innerWidth;rsH=innerHeight;R.setSize(rsW,rsH);C.aspect=rsW/rsH;C.updateProjectionMatrix()}
 addEventListener('resize',rs);rs();
+// tablets can report the old size when leaving split screen or rotating, so keep checking
+setInterval(()=>{if(innerWidth>0&&innerHeight>0&&(innerWidth!==rsW||innerHeight!==rsH))rs()},400);
 S.add(new THREE.HemisphereLight(0xe2f2ff,0x3a6aa5,.85));
 const sun=new THREE.DirectionalLight(0xfff0d0,1.0);sun.position.set(20,40,10);S.add(sun);S.add(sun.target);
 let fxOn=true;try{fxOn=localStorage.getItem('wi-fx')!=='0'}catch(e){}
@@ -4333,7 +4335,7 @@ try{const sp=document.getElementById('splash'),t0=performance.now();setTimeout((
 </script><script>
 (function(){
 'use strict';
-var LS='sl-audio',st={amb:1,mus:1,av:.5,mv:.5};
+var LS='sl-audio',st={amb:1,mus:1,av:.75,mv:.2};
 try{var q=JSON.parse(localStorage.getItem(LS)||'{}');for(var k in q)if(k in st)st[k]=q[k]}catch(e){}
 function save(){try{localStorage.setItem(LS,JSON.stringify(st))}catch(e){}}
 var AC=window.AudioContext||window.webkitAudioContext,ctx=null,E=null;
