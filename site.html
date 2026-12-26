@@ -1,32 +1,55 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Star Legacy - 3D island adventure</title>
-<meta name="description" content="Explore islands, beat bosses, eat fruits, raid with friends. Play free in your browser or install it as an app.">
-<meta name="theme-color" content="#29b6ff"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="description" content="Explore islands across seven worlds, beat bosses, eat fruits, raid with friends. Play free in your browser or install it as an app.">
+<meta name="theme-color" content="#0b1030"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png">
+<meta property="og:title" content="Star Legacy"><meta property="og:description" content="A 3D island adventure. Seven worlds, bosses, fruits and multiplayer."><meta property="og:image" content="/icon-512.png">
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;color:#10243a;background:linear-gradient(#29b6ff,#bdeaff 55%,#6cc04a 55%,#4a9a38);min-height:100vh}
-.w{max-width:880px;margin:0 auto;padding:28px 18px 60px}h1{font-size:clamp(36px,8vw,64px);margin:30px 0 6px;color:#fff;text-shadow:0 4px 0 #1676b8}
-p.s{font-size:19px;color:#073a62;margin:0 0 22px}.b{display:inline-block;padding:15px 26px;border-radius:14px;font-weight:800;font-size:19px;text-decoration:none;border:0;cursor:pointer;margin:6px 8px 6px 0}
-.p{background:#ffcc33;color:#3a2a00;box-shadow:0 5px 0 #c9971a}.i{background:#fff;color:#0a4a80;box-shadow:0 5px 0 #a8c6dc}
-.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:34px}.c{background:rgba(255,255,255,.92);border-radius:16px;padding:14px 16px}.c b{display:block;margin-bottom:4px}
-.h{margin-top:26px;background:rgba(255,255,255,.92);border-radius:16px;padding:16px 18px;line-height:1.5}.h h2{margin:0 0 6px;font-size:20px}code{background:#e8f3fb;padding:1px 5px;border-radius:4px}
-#msg{margin:8px 0;color:#073a62;font-weight:600}
-</style></head><body><div class="w">
-<h1>Star Legacy</h1><p class="s">A 3D island adventure. Swim, fight bosses, find fruits and weapons, raid, and play with friends.</p>
-<a class="b p" href="/play">&#9654; Play now</a><button class="b i" id="inst" style="display:none">&#11015; Install app</button>
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;min-height:100vh;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#e9edff;background:radial-gradient(1200px 700px at 50% -10%,#3a2a9a 0%,rgba(58,42,154,0) 60%),linear-gradient(#0b1030,#101a4a 45%,#0e5b7c 100%);background-attachment:fixed;overflow-x:hidden}
+#st{position:fixed;inset:0;pointer-events:none;z-index:0}
+.s{position:absolute;border-radius:50%;background:#fff;animation:tw 3s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:.25}50%{opacity:1}}
+.w{position:relative;z-index:1;max-width:980px;margin:0 auto;padding:44px 20px 70px}
+.hero{text-align:center;padding:10px 0 20px}
+.logo{width:168px;height:168px;border-radius:38px;box-shadow:0 0 0 1px rgba(255,255,255,.18),0 18px 60px rgba(255,190,70,.35),0 0 90px rgba(110,90,255,.45);animation:fl 5s ease-in-out infinite}
+@keyframes fl{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+h1{font-size:clamp(42px,9vw,80px);letter-spacing:-.02em;margin:26px 0 6px;font-weight:900;background:linear-gradient(90deg,#fff6c8,#ffd23f 45%,#ff9d2e);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 24px rgba(255,170,60,.35))}
+.t{font-size:clamp(17px,3.4vw,22px);color:#c7d0ff;max-width:620px;margin:0 auto 26px;line-height:1.5}
+.btns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.b{display:inline-flex;align-items:center;gap:9px;padding:16px 30px;border-radius:16px;font-weight:800;font-size:19px;text-decoration:none;border:0;cursor:pointer;font-family:inherit;transition:transform .15s,box-shadow .15s}
+.b:hover{transform:translateY(-2px)}.b:active{transform:translateY(1px)}
+.p{background:linear-gradient(180deg,#ffe27a,#ffb02e);color:#3a2300;box-shadow:0 8px 28px rgba(255,170,40,.45),inset 0 -3px 0 rgba(160,90,0,.35)}
+.i{background:rgba(255,255,255,.1);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28);backdrop-filter:blur(8px)}
+#msg{min-height:24px;margin:14px 0 0;color:#9fe8ff;font-weight:600;text-align:center}
+.st{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:30px 0 8px}
+.st div{padding:10px 18px;border-radius:999px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);font-weight:700;font-size:15px;color:#dfe5ff}
+.st b{color:#ffd23f}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:34px}
+.c{padding:20px 20px 22px;border-radius:20px;background:linear-gradient(160deg,rgba(255,255,255,.11),rgba(255,255,255,.04));box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);backdrop-filter:blur(10px)}
+.c .e{font-size:30px;line-height:1;display:block;margin-bottom:10px}.c b{display:block;font-size:18px;margin-bottom:6px;color:#fff}.c span.d{color:#bcc6f5;line-height:1.5;font-size:15.5px}
+.h{margin-top:18px;padding:20px 22px;border-radius:20px;background:rgba(8,14,48,.55);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);line-height:1.6;color:#c7d0ff}.h h2{margin:0 0 6px;font-size:19px;color:#fff}.h b{color:#ffd23f}
+.f{text-align:center;margin-top:40px;color:#8f9bd6;font-size:14px}
+</style></head><body><div id="st"></div><div class="w">
+<div class="hero"><img class="logo" src="/icon-512.png" alt="Star Legacy" width="168" height="168">
+<h1>Star Legacy</h1><p class="t">A 3D island adventure across seven worlds. Swim, fight bosses, awaken fruit powers, raid with friends and chase the stars.</p>
+<div class="btns"><a class="b p" href="/play">&#9654;&nbsp; Play now</a><button class="b i" id="inst" style="display:none">&#11015;&nbsp; Install app</button></div>
 <div id="msg"></div>
+<div class="st"><div><b>7</b> worlds</div><div><b>38+</b> islands</div><div><b>Free</b> to play</div><div><b>Multiplayer</b> with chat</div></div></div>
 <div class="g">
-<div class="c"><b>&#127965; Many islands</b>Windmill, Sunset, Lab, Dino, plus the whole New World.</div>
-<div class="c"><b>&#128025; Bosses</b>Giant fish, alien, T-Rex, Kraken, Zombie King, Referee, Bone Lord.</div>
-<div class="c"><b>&#127822; Fruits &amp; blades</b>Light, Dark, Dual Blades and Bone Katanas.</div>
-<div class="c"><b>&#9876; Raid</b>Survive 5 waves for $400,000.</div>
-<div class="c"><b>&#128101; Multiplayer</b>Join a server code and play with friends, with PvP arenas.</div>
-<div class="c"><b>&#128241; Play anywhere</b>Works on phone, tablet and computer. Install it like an app.</div></div>
+<div class="c"><span class="e">&#127965;</span><b>Seven worlds</b><span class="d">Sunset Isle, haunted ships, glaciers, jungles and a throne in the void. Every world has its own islands to explore.</span></div>
+<div class="c"><span class="e">&#128025;</span><b>Giant bosses</b><span class="d">Take on the Kraken, T-Rex, Zombie King and more. Level up and unlock new powers as you go.</span></div>
+<div class="c"><span class="e">&#127822;</span><b>Fruit powers</b><span class="d">Eat a fruit and transform: dragon, yeti, speedster, banana, skeleton and many others, each with its own moves.</span></div>
+<div class="c"><span class="e">&#9876;</span><b>Raids &amp; weapons</b><span class="d">Survive waves of enemies, find blades, bones and more, and hit hard with a real boxing guard.</span></div>
+<div class="c"><span class="e">&#128101;</span><b>Play together</b><span class="d">Anyone who opens the same link joins the same game. See each other, chat and team up.</span></div>
+<div class="c"><span class="e">&#128241;</span><b>Play anywhere</b><span class="d">Works on phone, tablet and computer. Install it like a real app and it opens full screen.</span></div></div>
 <div class="h" id="ios" style="display:none"><h2>Install on iPhone / iPad</h2>Open this page in Safari, tap the Share button, then <b>Add to Home Screen</b>.</div>
 <div class="h"><h2>Install on Android / computer</h2>Tap <b>Install app</b> above (or the browser menu &rarr; <b>Install app</b> / <b>Add to Home screen</b>). It then opens full screen with its own icon.</div>
+<div class="f">The first visit after a quiet spell can take about 30 seconds to wake up.</div>
 </div>
 <script>
+{const s=document.getElementById('st');for(let i=0;i<80;i++){const d=document.createElement('div'),z=Math.random()*2.2+.8;d.className='s';d.style.cssText='left:'+Math.random()*100+'%;top:'+Math.random()*100+'%;width:'+z+'px;height:'+z+'px;animation-delay:'+(Math.random()*3)+'s;animation-duration:'+(2+Math.random()*3)+'s';s.appendChild(d)}}
 let dp=null;const b=document.getElementById('inst'),m=document.getElementById('msg');
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;b.style.display='inline-block'});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;b.style.display='inline-flex'});
 b.onclick=async()=>{if(!dp)return;dp.prompt();const r=await dp.userChoice;m.textContent=r.outcome==='accepted'?'Installing...':'';dp=null;b.style.display='none'};
 addEventListener('appinstalled',()=>{m.textContent='Installed! Look for Star Legacy on your home screen.'});
 if(/iphone|ipad|ipod/i.test(navigator.userAgent))document.getElementById('ios').style.display='block';
