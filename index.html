@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="en"><head><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta charset="utf-8">
 <title>Star Legacy</title>
 <meta name="theme-color" content="#0b1030"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png">
 <meta name="claude:search" content="A 3D low-poly island game. Run, jump, dash and swim between two low-poly islands with windmills, houses, trees and wooden docks. Touch joystick on the left, drag the right side to look. Feels like a cartoon pirate-sea adventure map.">
@@ -23,7 +23,7 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 #srvbtn{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);margin:0;padding:6px 14px;font-size:15px;background:#5fe0a0;color:#06301c;z-index:5}
 #srvp{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,20,50,.6);z-index:7}
 #srvbox{background:var(--hud);padding:18px 20px;border-radius:16px;width:min(340px,86vw);max-height:84vh;overflow-y:auto;box-sizing:border-box;backdrop-filter:blur(6px)}
-#srvbox button{display:block;width:100%;margin:8px 0 0;padding:10px;font-size:16px}#srvin{width:100%;box-sizing:border-box;padding:10px;font-size:16px;border-radius:8px;border:0;margin:10px 0 0}
+#srvbox button{display:block;width:100%;margin:8px 0 0;padding:10px;font-size:16px}#srvname{width:100%;box-sizing:border-box;padding:10px;font-size:16px;border-radius:8px;border:0;margin:0 0 8px}#srvin{width:100%;box-sizing:border-box;padding:10px;font-size:16px;border-radius:8px;border:0;margin:10px 0 0}
 #skinbtn{position:fixed;top:calc(env(safe-area-inset-top,0px) + 56px);right:80px;margin:0;padding:5px 12px;font-size:15px;background:#b88bff;color:#1f0a3a;z-index:5}
 #skinp{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,20,50,.6);z-index:7}
 #skinbox{background:var(--hud);padding:18px 20px;border-radius:16px;width:min(340px,86vw);max-height:84vh;display:flex;flex-direction:column;box-sizing:border-box;backdrop-filter:blur(6px)}
@@ -98,12 +98,58 @@ button{margin-top:12px;font:inherit;font-weight:700;font-size:18px;padding:10px 
 #splash .bar i{display:block;height:100%;width:40%;border-radius:99px;background:linear-gradient(90deg,#ffe27a,#ffb02e);animation:spb 1.3s ease-in-out infinite}
 @keyframes spb{0%{transform:translateX(-110%)}100%{transform:translateX(280%)}}
 </style></head><body>
+<script>// Multiplayer shim: gives the game the same "room" API it uses inside Claude, backed by this server's WebSocket.
+(function(){
+ var proto=location.protocol==='https:'?'wss:':'ws:',ws=null,myId=null,queue=[],rooms={},authOk=false,ownerRes,
+  key=(function(){try{return new URLSearchParams(location.search).get('key')||''}catch(e){return ''}})(),
+  ownerP=new Promise(function(r){ownerRes=r}),connected=false,connH=[];
+ if(!key)ownerRes(false);else setTimeout(function(){ownerRes(authOk)},4000);
+ function myName(){try{var n=localStorage.getItem('wi-name');if(!n){n='Player '+(100+Math.floor(Math.random()*900));localStorage.setItem('wi-name',n)}return n}catch(e){return 'Player'}}
+ function send(o){var s=JSON.stringify(o);if(ws&&ws.readyState===1)ws.send(s);else if(o.t!=='pres')queue.push(s)}
+ function Room(name){this.name=name;this.pres={};this.cache=Object.freeze([]);this.h={};this.ph=[]}
+ Room.prototype.peers=function(){return this.cache};
+ Room.prototype.presence=function(patch){var p=this.pres;for(var k in patch){if(patch[k]===null)delete p[k];else p[k]=patch[k]}p.nm=myName();var self=this;if(Object.keys(p).length>1||true)send({t:'pres',room:this.name,p:p});return Promise.resolve()};
+ Room.prototype.emit=function(topic,data){send({t:'emit',room:this.name,topic:topic,data:data});return Promise.resolve()};
+ Room.prototype.on=function(topic,fn){var a=this.h[topic]||(this.h[topic]=[]);a.push(fn);return function(){var i=a.indexOf(fn);if(i>=0)a.splice(i,1)}};
+ Room.prototype.onPeers=function(fn){var a=this.ph;a.push(fn);return function(){var i=a.indexOf(fn);if(i>=0)a.splice(i,1)}};
+ Room.prototype.connected=function(){return connected};
+ Room.prototype.onConnection=function(fn){connH.push(fn);setTimeout(function(){fn(connected)},0);return function(){var i=connH.indexOf(fn);if(i>=0)connH.splice(i,1)}};
+ Room.prototype.leave=function(){delete rooms[this.name];send({t:'leave',room:this.name});this.h={};this.ph=[];return Promise.resolve()};
+ var lobby=new Room('lobby');rooms.lobby=lobby;
+ lobby.join=function(name){
+  if(typeof name!=='string'||!/^[a-z0-9][a-z0-9_.-]{0,47}$/.test(name))return Promise.reject({code:'invalid_argument',message:'bad name'});
+  if(rooms[name])return Promise.resolve(rooms[name]);
+  if(Object.keys(rooms).length>=4)return Promise.reject({code:'limit_reached',message:'too many rooms'});
+  var r=new Room(name);rooms[name]=r;send({t:'join',room:name});return Promise.resolve(r)};
+ function connect(){
+  try{ws=new WebSocket(proto+'//'+location.host+'/ws')}catch(e){setTimeout(connect,3000);return}
+  ws.onopen=function(){connected=true;connH.slice().forEach(function(f){f(true)});
+   if(key)ws.send(JSON.stringify({t:'auth',key:key}));
+   for(var n in rooms){ws.send(JSON.stringify({t:'join',room:n}));var p=rooms[n].pres;if(p&&Object.keys(p).length)ws.send(JSON.stringify({t:'pres',room:n,p:p}))}
+   queue.splice(0).forEach(function(s){ws.send(s)})};
+  ws.onmessage=function(ev){var m;try{m=JSON.parse(ev.data)}catch(e){return}
+   if(m.t==='hello')myId=m.id;
+   else if(m.t==='auth'){authOk=!!m.ok;ownerRes(authOk)}
+   else if(m.t==='denied'){var r=rooms[m.room];if(r&&m.room!=='lobby'){delete rooms[m.room];r.ph.slice().forEach(function(f){})}}
+   else if(m.t==='peers'){var r=rooms[m.room];if(!r)return;var now=Date.now();
+    r.cache=Object.freeze(m.list.map(function(e){return Object.freeze({peer:e[0],by:null,isMe:e[0]===myId,sameTab:e[0]===myId,kind:'viewer',guest:false,presence:Object.freeze(e[1]||{}),updatedAt:now})}));
+    var ch={peers:r.cache,joined:[],left:[],updated:[]};r.ph.slice().forEach(function(f){try{f(ch)}catch(e){}})}
+   else if(m.t==='msg'){var r=rooms[m.room];if(!r)return;var hs=r.h[m.topic];if(hs)hs.slice().forEach(function(f){try{f({peer:m.from,by:null,isMe:m.from===myId,sameTab:m.from===myId,kind:'viewer',guest:false,topic:m.topic,data:m.data})}catch(e){}})}};
+  ws.onclose=function(){connected=false;connH.slice().forEach(function(f){f(false)});setTimeout(connect,1500)};
+  ws.onerror=function(){try{ws.close()}catch(e){}}};
+ connect();
+ window.claude={use:function(n){
+  if(n==='room')return Promise.resolve(lobby);
+  if(n==='user')return Promise.resolve({isOwner:function(){return ownerP},canEdit:function(){return ownerP}});
+  return Promise.resolve(null)}};
+})();
+</script>
 <div id="splash"><svg viewBox="0 0 512 512"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6c8"/><stop offset=".5" stop-color="#ffd23f"/><stop offset="1" stop-color="#ff9d2e"/></linearGradient></defs><path d="M256 40 L292 164 L430 200 L292 236 L256 380 L220 236 L82 200 L220 164 Z" fill="url(#sg)"/><path d="M256 40 L292 164 L256 200 Z" fill="#fff" opacity=".5"/><path d="M130 430 L190 392 L256 380 L322 392 L382 430 L340 470 L172 470 Z" fill="#3fae4f"/><path d="M130 430 L382 430 L340 470 L172 470 Z" fill="#6b4a2f"/></svg><h2>Star Legacy</h2><p>Loading your adventure...</p><div class="bar"><i></i></div></div><script>setTimeout(function(){var e=document.getElementById('splash');if(e){e.classList.add('off');setTimeout(function(){e.remove()},800)}},9000)</script>
 <div id="hud" class="p"><span id="sc">Windmill Island</span><span id="tm" style="display:none"></span></div><button id="chatshow" type="button">\uD83D\uDCAC<b id="chatbd2"></b></button><div id="chatp"><div id="chatrow"><input id="chatin" dir="ltr" maxlength="120" placeholder="Chat 2" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="send"><button id="chatsend" type="button">Send</button><button id="chathide" type="button">\u2715</button></div><div id="chatlog"></div></div>
 <div id="hp" class="p"><div id="hpf"></div></div>
 <div id="st" class="p"><div id="stf"></div></div>
 <button id="skinbtn">Avatar</button><button id="srvbtn">Servers</button>
-<div id="srvp"><div id="srvbox"><h2 style="margin:0 0 6px;font-size:22px">Servers</h2><div id="srvcur" style="font-size:14px"></div><div id="srvlist" style="font-size:14px;margin-top:6px"></div><input id="srvin" placeholder="Server code (e.g. abcd)" maxlength="12" autocomplete="off" autocapitalize="none"><button class="srvq" data-c="mill-k7x2">Server 1 (mill-k7x2)</button><button class="srvq" data-c="isle-q9m4">Server 2 (isle-q9m4)</button><button id="srvjoin">Join server</button><button id="srvnew">Create new server</button><button id="srvleave">Back to lobby</button><div id="srvmsg" style="min-height:20px;font-size:14px;margin-top:8px"></div><button id="srvx">Close</button></div></div>
+<div id="srvp"><div id="srvbox"><h2 style="margin:0 0 6px;font-size:22px">Servers</h2><input id="srvname" placeholder="Your name" maxlength="16" autocomplete="off"><div id="srvcur" style="font-size:14px"></div><div id="srvlist" style="font-size:14px;margin-top:6px"></div><input id="srvin" placeholder="Server code (e.g. abcd)" maxlength="12" autocomplete="off" autocapitalize="none"><button class="srvq" data-c="mill-k7x2">Server 1 (mill-k7x2)</button><button class="srvq" data-c="isle-q9m4">Server 2 (isle-q9m4)</button><button id="srvjoin">Join server</button><button id="srvnew">Create new server</button><button id="srvleave">Back to lobby</button><div id="srvmsg" style="min-height:20px;font-size:14px;margin-top:8px"></div><button id="srvx">Close</button></div></div>
 <div id="skinp"><div id="skinbox"><h2 style="margin:0 0 6px;font-size:22px">Choose Avatar</h2><div id="skinlist"></div><button id="skinx">Close</button></div></div>
 <div id="mny" class="p">$0</div>
 <div id="shop"><div id="shopbox"><h2 style="margin:0 0 4px;font-size:22px">Shop</h2><div id="shopmoney" style="font-size:14px;margin-bottom:6px"></div><div id="shoplist"></div><button id="shopx">Close</button></div></div>
@@ -4034,7 +4080,7 @@ function remoteUpdate(now,dt){
    try{const ag=q.ag;if(ag&&ag.r===1&&admPerm&&myPeer&&ag.to===myPeer&&Number.isFinite(ag.t)&&Math.abs(Date.now()-ag.t)<60000&&ag.p===hsh(ADMC+'|'+ag.to+'|'+ag.t+'|x')){admPerm=false;try{localStorage.removeItem('wi-admin')}catch(e){}isOwner=false;try{closeAdmin()}catch(e){}$('admbtn').style.display='none';msg('Your admin was removed',4000);try{lvEnforce()}catch(e){}}}catch(e){}
 if(!Number.isFinite(q.x)||!Number.isFinite(q.z))return;seen.add(pr.peer);
   let r=remotes.get(pr.peer);if(!r){if(remotes.size>=15)return;r=mkRemote(remotes.size);remotes.set(pr.peer,r)}
-  const nm=(pr.by&&nameCache[pr.by])||('Player '+pr.peer.slice(0,3));if(pr.by&&!(pr.by in nameCache)&&need.indexOf(pr.by)<0)need.push(pr.by);
+  const nm=(pr.by&&nameCache[pr.by])||(typeof q.nm==='string'&&q.nm.trim()?q.nm:'Player '+pr.peer.slice(0,3));if(pr.by&&!(pr.by in nameCache)&&need.indexOf(pr.by)<0)need.push(pr.by);
   const lv=Number.isFinite(q.l)?Math.max(1,Math.min(99999,Math.floor(q.l))):1;
   r.name=String(nm).slice(0,20);{const sk=typeof q.a==='string'&&SK[q.a]?q.a:'noob';if(r.skin!==sk)applySkinTo(r,r.g,sk)}r.lv=lv;if(!r.lb||r.lbKey!==r.name+'|'+r.lv){remoteLabel(r);if(!r.init&&r.lv>=0)msg(r.name+' joined',2000)}
   r.id=pr.peer;{const hq=q.h,dq=q.dk;if(!(pr.peer in pvpSeen))pvpSeen[pr.peer]={h:hq?hq.n:0,k:dq?dq.n:0};const sn=pvpSeen[pr.peer];
@@ -4257,7 +4303,7 @@ var LS='sl-audio',st={amb:1,mus:1,av:.5,mv:.5};
 try{var q=JSON.parse(localStorage.getItem(LS)||'{}');for(var k in q)if(k in st)st[k]=q[k]}catch(e){}
 function save(){try{localStorage.setItem(LS,JSON.stringify(st))}catch(e){}}
 var AC=window.AudioContext||window.webkitAudioContext,ctx=null,E=null;
-var BPM=50,BEAT=60/BPM,EIGHTH=BEAT/2,BAR=BEAT*4;
+var BPM=30,BEAT=60/BPM,EIGHTH=BEAT/2,BAR=BEAT*4;
 function mtof(m){return 440*Math.pow(2,(m-69)/12)}
 // ---- engine builder (works with a live or offline context)
 function build(c,live){
@@ -4272,12 +4318,12 @@ function build(c,live){
   e.pin=pin;e.nbuf=c.createBuffer(1,Math.floor(c.sampleRate*.1),c.sampleRate);(function(){var d=e.nbuf.getChannelData(0);for(var i=0;i<d.length;i++)d[i]=Math.random()*2-1})();
   // ---- piano voice
   e.note=function(t,midi,dur,vel){
-    t+=Math.random()*.014;var f=mtof(midi),out=c.createGain(),fl=c.createBiquadFilter(),life=Math.max(2.2,Math.min(6.5,dur+2.4-(midi-40)*.03));
+    t+=Math.random()*.014;var f=mtof(midi),out=c.createGain(),fl=c.createBiquadFilter(),life=Math.max(3.5,Math.min(9,dur+3.2-(midi-40)*.03));
     fl.type='lowpass';fl.frequency.value=Math.min(4200,700+f*3.2+vel*3500);fl.Q.value=.3;
     // 2 slightly detuned strings per note, partials that fade at different speeds (like a real piano)
     var parts=[[1,1,1],[2,.42,.8],[3,.2,.6],[4,.1,.45],[5,.05,.35],[6,.025,.3]],B=.00035;
     for(var s2=0;s2<2;s2++){var det=s2?1.0012:.9990;
-      for(var i=0;i<parts.length;i++){var n=parts[i][0],o=c.createOscillator(),g=c.createGain(),pl=life*parts[i][2];
+      for(var i=0;i<(s2?2:(midi>76?3:5));i++){var n=parts[i][0],o=c.createOscillator(),g=c.createGain(),pl=life*parts[i][2];
         o.type='sine';o.frequency.value=f*n*Math.sqrt(1+B*n*n)*det;
         g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vel*parts[i][1]*.5,t+.008);
         g.gain.exponentialRampToValueAtTime(Math.max(.0002,vel*parts[i][1]*.5*.34),t+.5+.1*n);g.gain.exponentialRampToValueAtTime(.0001,t+pl);
@@ -4287,6 +4333,24 @@ function build(c,live){
     ng.gain.setValueAtTime(vel*.35,t);ng.gain.exponentialRampToValueAtTime(.0001,t+.05);nb.connect(nf);nf.connect(ng);ng.connect(out);nb.start(t);nb.stop(t+.08);
     out.connect(fl);fl.connect(pin);
   };
+  // ---- synth hum: slow, warm, detuned voices that swell and overlap between chords
+  e.pad=function(t,midis,dur,vel){
+    var fl=c.createBiquadFilter(),g=c.createGain(),A=2.6,R=3.4;fl.type='lowpass';fl.Q.value=.6;
+    fl.frequency.setValueAtTime(260,t);fl.frequency.linearRampToValueAtTime(620,t+dur*.55);fl.frequency.linearRampToValueAtTime(260,t+dur+R);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vel,t+A);g.gain.setValueAtTime(vel,t+dur);g.gain.linearRampToValueAtTime(0,t+dur+R);
+    midis.forEach(function(m,k){[-5,5].forEach(function(ct){var o=c.createOscillator(),og=c.createGain();o.type=k===0?'triangle':'sawtooth';o.frequency.value=mtof(m);o.detune.value=ct+(Math.random()-.5)*3;og.gain.value=k===0?.5:.2;o.connect(og);og.connect(fl);o.start(t);o.stop(t+dur+R+.05)})});
+    fl.connect(g);g.connect(mus);var sd=c.createGain();sd.gain.value=.35;g.connect(sd);sd.connect(pin);
+  };
+  // ---- deep soft drum: a falling low tone, no sharp click
+  e.drum=function(t,vel,f0){
+    var o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(f0*1.9,t);o.frequency.exponentialRampToValueAtTime(f0,t+.12);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vel,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+1.5);
+    // quiet overtone so small phone/tablet speakers can still hear it
+    var h=c.createOscillator(),hg=c.createGain();h.type='triangle';h.frequency.setValueAtTime(f0*3.4,t);h.frequency.exponentialRampToValueAtTime(f0*2,t+.1);
+    hg.gain.setValueAtTime(0,t);hg.gain.linearRampToValueAtTime(vel*.22,t+.01);hg.gain.exponentialRampToValueAtTime(.0001,t+.5);
+    o.connect(g);h.connect(hg);g.connect(mus);hg.connect(mus);var sd=c.createGain();sd.gain.value=.25;g.connect(sd);sd.connect(pin);
+    o.start(t);o.stop(t+1.55);h.start(t);h.stop(t+.55);
+  };
   // ---- generative score: canon-style progression, arpeggios + singing melody
   var PROG=[[48,[0,4,7,11]],[43,[0,4,7,11]],[45,[0,3,7,10]],[40,[0,3,7,10]],[41,[0,4,7,11]],[48,[0,4,7,11]],[41,[0,4,7,14]],[43,[0,4,7,10]]];
   var SCALE=[0,2,4,5,7,9,11],mel=9,rnd=Math.random;
@@ -4294,7 +4358,9 @@ function build(c,live){
   e.bar=function(t,n){
     var ch=PROG[n%8],root=ch[0],iv=ch[1],tones=[];
     for(var o=0;o<3;o++)for(var j=0;j<iv.length;j++)tones.push(root+24+iv[j]+o*12-(o?0:0));
-    // bass: root + fifth an octave below
+    // hum + heartbeat drums
+    e.pad(t,[root-12,root,root+7,root+12+iv[1]],BAR,.13);
+    e.drum(t,.5,46);e.drum(t+BEAT*.5,.2,43);e.drum(t+BEAT*2,.38,46);if(n%4===3)e.drum(t+BEAT*3.5,.2,52);
     e.note(t,root,BAR*.95,.3);e.note(t+BEAT*2,root+7,BEAT*2,.17);
     var pat=[0,2,1,3,2,4,3,2],sw=.78+.22*Math.sin(n*.5);
     for(var i=0;i<8;i++){var v=(.12+.035*(i%2===0?1:0)+.02*Math.sin(n*.7+i))*sw;e.note(t+i*EIGHTH,tones[pat[i]+(n%16>=8?2:0)]-12,EIGHTH*3,Math.max(.07,v))}
@@ -4327,7 +4393,7 @@ function start(){
   started=true;
 }
 ['pointerdown','touchend','keydown','mousedown'].forEach(function(ev){addEventListener(ev,function f(){start();if(ctx&&ctx.state==='running')removeEventListener(ev,f,true)},true)});
-document.addEventListener('visibilitychange',function(){if(!ctx)return;if(document.hidden){if(timer){clearInterval(timer);timer=null}ctx.suspend()}else if(started){ctx.resume().then(function(){nextBar=ctx.currentTime+.15;sched();levels()})}});
+document.addEventListener('visibilitychange',function(){if(!ctx)return;if(document.hidden){if(timer){clearInterval(timer);timer=null}ctx.suspend()}else if(started){ctx.resume().then(function(){sched();levels()})}});
 // ---- pause / settings menu
 var css='#slm{position:fixed;inset:0;z-index:2147482000;display:none;align-items:center;justify-content:center;background:rgba(6,9,30,.62);backdrop-filter:blur(6px);font-family:Inter,system-ui,"Trebuchet MS",sans-serif;color:#fff}#slm.on{display:flex}'
 +'#slm .pn{width:min(380px,90vw);padding:22px 22px 18px;border-radius:22px;background:linear-gradient(160deg,rgba(40,32,120,.92),rgba(11,22,64,.95));box-shadow:0 20px 70px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.18)}'
@@ -4372,4 +4438,7 @@ b.onclick=function(e){e.stopPropagation();toggle()};document.body.appendChild(b)
 window.__slAudio={build:build,BAR:BAR,state:st};
 })();
 
-</script></body></html>
+</script><script>(function(){var i=document.getElementById('srvname');if(!i)return;try{i.value=localStorage.getItem('wi-name')||''}catch(e){}['keydown','keyup'].forEach(function(k){i.addEventListener(k,function(e){e.stopPropagation()})});i.addEventListener('input',function(){try{var v=i.value.replace(/[<>]/g,'').slice(0,16).trim();if(v)localStorage.setItem('wi-name',v)}catch(e){}})})();
+// a forum link such as /play?s=abcd goes straight into that server
+(function(){var c='';try{c=(new URLSearchParams(location.search).get('s')||'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,12)}catch(e){}if(c.length<3)return;var n=0,t=setInterval(function(){try{if(typeof srvJoin==='function'&&roomApi){clearInterval(t);srvJoin(c);return}}catch(e){}if(++n>60)clearInterval(t)},250)})();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(function(){})</script></body></html>

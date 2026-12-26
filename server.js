@@ -14,12 +14,63 @@ const server = http.createServer((req, res) => {
   if (url === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('ok'); }
   const send = (file, type, cache) => { try { const b = fs.readFileSync(loc(file)); res.writeHead(200, { 'Content-Type': type, 'Cache-Control': cache || 'no-cache' }); res.end(b); } catch (e) { res.writeHead(404); res.end('Not found'); } };
   if (url === '/') return send('site.html', 'text/html; charset=utf-8');
+  if (url === '/chat') return send('chat.html', 'text/html; charset=utf-8');
+  if (url === '/api/chat') return chatApi(req, res);
   if (url === '/play' || url === '/index.html') return send('index.html', 'text/html; charset=utf-8');
   if (url === '/manifest.webmanifest') return send('manifest.webmanifest', 'application/manifest+json');
   if (url === '/sw.js') return send('sw.js', 'application/javascript');
   if (url === '/icon-192.png' || url === '/icon-512.png') return send(url.slice(1), 'image/png', 'public, max-age=86400');
   res.writeHead(404); res.end('Not found');
 });
+
+// ---- community chat (the /chat page) ----
+// Kept in memory only: it empties when the server restarts, redeploys or goes to sleep.
+const CHANNELS = ['play', 'general', 'bugs'], CHAT_KEEP = 200, REPORTS_TO_HIDE = 3;
+let chatMsgs = [], chatId = 1, chatRev = 1;            // chatRev changes whenever the list changes
+const chatBoot = crypto.randomBytes(4).toString('hex'), chatRate = new Map(), chatSeen = new Map();
+let chatAll = 60;
+const LINKY = /(https?:|www\.|\b[a-z0-9-]+\.(com|net|org|io|gg|co|nz|me|xyz|link|app|dev|tv|ru|info)\b|discord|[^\s@]+@[^\s@]+)/i;
+const PHONE = /(?:\+?\d[\s().-]*){8,}/;
+const BAD = /\b(f+u+c+k\w*|motherf\w*|sh[i1]+t\w*|c+u+n+t\w*|b[i1]tch\w*|n[i1]gg\w*|f[a4]gg?\w*|wh[o0]re\w*|slut\w*|r[a4]pe\w*|p[o0]rn\w*|kys|retard\w*)\b/gi;
+const isHost = req => { const k = String(req.headers['x-host-key'] || ''); const a = Buffer.from(k), b = Buffer.from(ADMIN_KEY); return !!ADMIN_KEY && a.length === b.length && crypto.timingSafeEqual(a, b); };
+function chatApi(req, res) {
+  const out = (code, o) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(o)); };
+  const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim().slice(0, 60);
+  if (req.method === 'GET') {
+    chatSeen.set(ip, Date.now());
+    const v = chatBoot + '.' + chatRev, have = (req.url.split('v=')[1] || '').split('&')[0];
+    if (have === v) return out(200, { v, same: true, online: chatSeen.size });
+    return out(200, { v, online: chatSeen.size, host: isHost(req), msgs: chatMsgs.filter(m => m.reports.size < REPORTS_TO_HIDE).map(m => ({ id: m.id, c: m.c, n: m.n, t: m.t, s: m.s, h: m.h, at: m.at })) });
+  }
+  if (req.method !== 'POST') return out(405, { error: 'Not allowed' });
+  if (!/^application\/json/.test(req.headers['content-type'] || '')) return out(415, { error: 'Bad request' });
+  let body = '', big = false;
+  req.on('data', d => { body += d; if (body.length > 3000) { big = true; req.destroy(); } });
+  req.on('end', () => {
+    if (big) return; let m; try { m = JSON.parse(body); } catch (e) { return out(400, { error: 'Bad request' }); }
+    if (!m || typeof m !== 'object') return out(400, { error: 'Bad request' });
+    const host = isHost(req), r = chatRate.get(ip) || { n: 5 }; chatRate.set(ip, r);
+    if (!host && (r.n < 1 || chatAll < 1)) return out(429, { error: 'Slow down a little, then try again.' });
+    if (!host) { r.n--; chatAll--; }
+    if (m.a === 'report' || m.a === 'delete') {
+      const x = chatMsgs.find(q => q.id === m.id); if (!x) return out(200, { ok: true });
+      if (m.a === 'delete') { if (!host) return out(403, { error: 'Only the host can delete.' }); chatMsgs = chatMsgs.filter(q => q !== x); }
+      else if (!x.h) x.reports.add(ip);
+      chatRev++; return out(200, { ok: true });
+    }
+    const c = CHANNELS.includes(m.c) ? m.c : 'general', t = str(m.t, 300).trim(), s = str(m.s, 12).toLowerCase().replace(/[^a-z0-9_-]/g, '');
+    let n = str(m.n, 16).trim() || 'Player';
+    if (!t) return out(400, { error: 'Type a message first.' });
+    if (!host && /^(admin|host|owner|mod|moderator|developer|star legacy)$/i.test(n)) return out(400, { error: 'That name is reserved. Pick another one.' });
+    if (!host && (LINKY.test(t) || LINKY.test(n))) return out(400, { error: 'Links, emails and Discord names are not allowed here.' });
+    if (!host && (PHONE.test(t) || PHONE.test(n))) return out(400, { error: 'Please don\'t share phone numbers.' });
+    const mask = v => v.replace(BAD, w => '*'.repeat(w.length));
+    chatMsgs.push({ id: chatId++, c, n: mask(n), t: mask(t), s: s.length >= 3 ? s : '', h: host ? 1 : 0, at: Date.now(), reports: new Set() });
+    const same = chatMsgs.filter(q => q.c === c); if (same.length > CHAT_KEEP) chatMsgs.splice(chatMsgs.indexOf(same[0]), 1);
+    chatRev++; out(200, { ok: true });
+  });
+}
+setInterval(() => { chatAll = Math.min(60, chatAll + 5); for (const [k, r] of chatRate) { r.n += 1; if (r.n >= 5) chatRate.delete(k); } const old = Date.now() - 20000; for (const [k, t] of chatSeen) if (t < old) chatSeen.delete(k); }, 5000).unref();
 
 // ---- minimal WebSocket (RFC 6455) ----
 function encode(str) {
