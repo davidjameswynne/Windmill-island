@@ -1,14 +1,15 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Star Legacy</title>
+<meta name="theme-color" content="#0b1030"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png">
 <meta name="claude:search" content="A 3D low-poly island game. Run, jump, dash and swim between two low-poly islands with windmills, houses, trees and wooden docks. Touch joystick on the left, drag the right side to look. Feels like a cartoon pirate-sea adventure map.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--hud:rgba(8,40,80,.55);--fg:#fff;--btn:#27d46a;--btnt:#052b14}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--hud:rgba(0,10,30,.65)}}
-:root[data-theme="dark"]{--hud:rgba(0,10,30,.65)}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--hud:rgba(11,16,48,.62);--fg:#fff;--btn:#ffcc33;--btnt:#3a2300}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--hud:rgba(11,16,48,.7)}}
+:root[data-theme="dark"]{--hud:rgba(11,16,48,.7)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
-html,body{height:100%;margin:0;overflow:hidden;background:#29b6ff;font-family:"Trebuchet MS",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;color:var(--fg)}
+html,body{height:100%;margin:0;overflow:hidden;background:#0b1030;font-family:"Trebuchet MS",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;color:var(--fg)}
 canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 .p{position:fixed;background:var(--hud);border-radius:12px;padding:8px 14px;font-weight:700;font-size:18px}
 #hud{top:calc(env(safe-area-inset-top,0px) + 10px);left:12px}
@@ -87,7 +88,17 @@ canvas{z-index:0}
 .p{pointer-events:none}
 #jump{position:fixed;right:20px;bottom:calc(env(safe-area-inset-bottom,0px) + 70px);width:84px;height:84px;border-radius:50%;margin:0;padding:0;font-size:17px}
 button{margin-top:12px;font:inherit;font-weight:700;font-size:18px;padding:10px 24px;border:0;border-radius:10px;background:var(--btn);color:var(--btnt)}
+#splash{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(900px 600px at 50% 0%,#3a2a9a 0%,rgba(58,42,154,0) 60%),linear-gradient(#0b1030,#101a4a 55%,#0e5b7c);color:#fff;font-family:Inter,system-ui,"Trebuchet MS",sans-serif;transition:opacity .6s ease;touch-action:none}
+#splash.off{opacity:0;pointer-events:none}
+#splash svg{width:120px;height:120px;filter:drop-shadow(0 0 28px rgba(255,190,70,.6));animation:spl 2.4s ease-in-out infinite}
+@keyframes spl{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-8px) scale(1.05)}}
+#splash h2{margin:6px 0 0;font-size:clamp(34px,8vw,58px);font-weight:900;letter-spacing:-.02em;background:linear-gradient(90deg,#fff6c8,#ffd23f 45%,#ff9d2e);-webkit-background-clip:text;background-clip:text;color:transparent}
+#splash p{margin:0;color:#c7d0ff;font-size:15px}
+#splash .bar{width:min(260px,60vw);height:6px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;margin-top:8px}
+#splash .bar i{display:block;height:100%;width:40%;border-radius:99px;background:linear-gradient(90deg,#ffe27a,#ffb02e);animation:spb 1.3s ease-in-out infinite}
+@keyframes spb{0%{transform:translateX(-110%)}100%{transform:translateX(280%)}}
 </style></head><body>
+<div id="splash"><svg viewBox="0 0 512 512"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6c8"/><stop offset=".5" stop-color="#ffd23f"/><stop offset="1" stop-color="#ff9d2e"/></linearGradient></defs><path d="M256 40 L292 164 L430 200 L292 236 L256 380 L220 236 L82 200 L220 164 Z" fill="url(#sg)"/><path d="M256 40 L292 164 L256 200 Z" fill="#fff" opacity=".5"/><path d="M130 430 L190 392 L256 380 L322 392 L382 430 L340 470 L172 470 Z" fill="#3fae4f"/><path d="M130 430 L382 430 L340 470 L172 470 Z" fill="#6b4a2f"/></svg><h2>Star Legacy</h2><p>Loading your adventure...</p><div class="bar"><i></i></div></div><script>setTimeout(function(){var e=document.getElementById('splash');if(e){e.classList.add('off');setTimeout(function(){e.remove()},800)}},9000)</script>
 <div id="hud" class="p"><span id="sc">Windmill Island</span><span id="tm" style="display:none"></span></div><button id="chatshow" type="button">\uD83D\uDCAC<b id="chatbd2"></b></button><div id="chatp"><div id="chatrow"><input id="chatin" dir="ltr" maxlength="120" placeholder="Chat 2" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="send"><button id="chatsend" type="button">Send</button><button id="chathide" type="button">\u2715</button></div><div id="chatlog"></div></div>
 <div id="hp" class="p"><div id="hpf"></div></div>
 <div id="st" class="p"><div id="stf"></div></div>
@@ -4238,4 +4249,5 @@ S.children.forEach(o=>{try{const z0=o.position.x===0&&o.position.y===0&&o.positi
  const bar=o.isGroup&&o.children.length===2&&o.children.every(c=>c.geometry&&c.geometry.type==='PlaneGeometry');
  if(o.isSprite||bar)o.position.y=-60}catch(e){}});
 C.position.set(px,8,pz+11);requestAnimationFrame(loop);
+try{const sp=document.getElementById('splash'),t0=performance.now();setTimeout(()=>{sp.classList.add('off');setTimeout(()=>sp.remove(),800)},Math.max(300,1500-t0))}catch(e){}
 </script></body></html>
