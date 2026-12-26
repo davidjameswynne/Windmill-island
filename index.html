@@ -878,7 +878,7 @@ function neyUpdate(){if(!neyG){neyG=new THREE.Group();P.add(neyG);
   const bk=add(new THREE.PlaneGeometry(.8,.8),new THREE.MeshBasicMaterial({map:window.__neyTex}),0,1.65,-.31,neyG);bk.rotation.y=Math.PI;
   add(new THREE.BoxGeometry(1.18,.14,.62),M(0x0a8a3a),0,2.15,0,neyG)}
  const on=neyOwned&&neyOn;neyG.visible=on;arms.forEach(a=>a.children.forEach(c=>{if(c.userData.ney)c.visible=on}))}
-function kickAnim(now){neyUpdate();if(kickT>0){const p=1-kickT/.35;legs[1].rotation.x=p<.4?-p/.4*.8:-.8+(p-.4)/.6*(-.8)*-1+(-1.7);legs[1].rotation.x=p<.4?.6-p/.4*1.0:-.4+(p-.4)/.6*(1.8);legs[0].rotation.x=-.3}}
+function kickAnim(now){neyUpdate()}
 function doKick(now){pvpAttack(4.4);const k=Math.sin(face),cz=Math.cos(face);let best=null,bd=99;
  if(w2){rons.forEach(r=>{if(!r.alive||r.fly)return;const dx=r.x-px,dz=r.z-pz,d=Math.hypot(dx,dz);if(d<5&&d<bd&&(dx*k+dz*cz)/(d||1)>.2){bd=d;best=r}});
  if(best){const r=best;r.alive=false;r.fly={vx:k*20+(Math.random()-.5)*4,vy:15,vz:cz*20+(Math.random()-.5)*4,t:0};r.bar.visible=false;r.lb.visible=false;r.respawn=25;puff(r.x,2,r.z,12);gainLevels(15);return}
@@ -888,7 +888,7 @@ function hitRef(n){ref.hp-=n;ref.hitT=.18;ref.aggro=true;puff(ref.x,3,ref.z,6);
   if(!neyOwned){neyItem.position.set(ref.x,3,ref.z);neyItem.visible=true}msg('The Referee is defeated!'+(neyOwned?'':' Grab the golden shirt!'),3500);$('bossbar6').style.display='none'}}
 function refPunch(){if(!w2||!ref.alive||!inTunnel())return;const dx=ref.x-px,dz=ref.z-pz,d=Math.hypot(dx,dz);if(d<7&&(dx*Math.sin(face)+dz*Math.cos(face))/(d||1)>.2)hitRef(pdmg())}
 function sfUpdate(dt,now){
- if(kickReq){kickReq=false;if(kickCd<=0&&!swimmingNow()){kickCd=.6;kickT=.35;doKick(now);fruitKick()}}
+ if(kickReq){kickReq=false;if(kickCd<=0&&!swimmingNow()){kickCd=.6;kickT=KICKD;doKick(now);fruitKick()}}
  kickCd-=dt;if(kickT>0)kickT-=dt;
  const kb=$('kickbtn');
  tRoof.visible=!(w2&&inTunnel());
@@ -3491,6 +3491,40 @@ function airJumpFx2(x,y,z,sc,c1,c2){
  // vertical speed streaks
  for(let i=0;i<8;i++){const a=i/8*6.283,m=add(new THREE.PlaneGeometry(.1,3),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.6,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}),x+Math.cos(a)*1.3,y+.5,z+Math.sin(a)*1.3);m.rotation.y=a;let q=0;
   anims.push(dt=>{q+=dt;m.position.y-=dt*9;m.material.opacity=Math.max(0,.6-q*1.6);if(q>.38){S.remove(m);return true}return false})}}
+// ===== Kung fu side kick: plant, chamber, snap out long, recoil. In the air it becomes a flying kick =====
+const KICKD=.56;let kLx=0,kLz=0,kFx=0,kGnd=true;const kV=new THREE.Vector3();
+function kickPose(dt,gnd,swim){
+ shin[0].rotation.x=shin[1].rotation.x=0;kLx=0;kLz=0;
+ if(!(kickT>0)||swim){kFx=0;return}
+ const p=1-kickT/KICKD,sm=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)},mix=(a,b,k)=>a+(b-a)*k;
+ if(kFx===0){kFx=1;kGnd=gnd;flipT=0;airPoseT=0}
+ const w=p<.12?sm(p/.12):p>.7?1-sm((p-.7)/.3):1;                                  // blend in and out of the normal pose
+ const x0=(p-.22)/.13,ex=p<.22?0:p<.35?1-Math.pow(1-x0,3):p<.6?1:1-sm((p-.6)/.2);  // 0 = knee chambered, 1 = leg fully out
+ const pop=p>.33&&p<.45?Math.sin((p-.33)/.12*Math.PI)*.12:0;                        // tiny over-reach at the snap
+ const tilt=(.12+.5*ex)*w,bend=(kGnd?mix(.42,.16,ex):0)*w;
+ const set=(o,x,z)=>{o.rotation.x=mix(o.rotation.x,x,w);o.rotation.z=mix(o.rotation.z,z,w)};
+ // kicking leg (right)
+ set(legs[1],mix(-1.65,-.1,ex),mix(.35,1.27+pop,ex));shin[1].rotation.x=mix(2.15,0,ex)*w;legs[1].scale.y=1+(.5*ex+pop)*w;legs[1].position.y=1.1;
+ // standing leg: stays upright under a leaning body, knee soft. Tucked up for a flying kick
+ if(kGnd){set(legs[0],-bend/(w||1),-tilt/(w||1));shin[0].rotation.x=bend*2}else{set(legs[0],-1.25,-.1);shin[0].rotation.x=2.1*w}
+ legs[0].position.y=1.1;
+ // front arm reaches out over the leg, back hand guards the chin
+ set(arms[1],mix(-.6,-.12,ex),mix(.3,.98,ex));fArm[1].rotation.x=mix(fArm[1].rotation.x,mix(-1.9,-.12,ex),w);
+ set(arms[0],mix(-.55,-.35,ex),mix(-.3,-.55,ex));fArm[0].rotation.x=mix(fArm[0].rotation.x,-2.0,w);
+ // body turns side-on and leans back; the lean is cancelled at the foot so it stays planted
+ P.rotation.y+=mix(-.75,-1.5,ex)*w;kLz=tilt;P.rotation.z+=kLz;kLx=-P.rotation.x*w;P.rotation.x+=kLx;
+ const step=.55*sm(p/.2)*w+.15*ex*w,s=Math.sin(tilt),c=Math.cos(tilt),fx=Math.sin(face),fz=Math.cos(face);
+ let fwd=step,up=0;if(kGnd){fwd+=-.28+.28*c+1.1*s;up=1.1*Math.cos(bend)-(1.1*c-.28*s)}
+ P.position.x+=fx*fwd;P.position.z+=fz*fwd;P.position.y+=up;
+ // ---- effects
+ if(kFx===1&&p>=.14){kFx=2;if(kGnd)for(let n=0;n<7;n++){const d=dust[di++%40],u=d.userData,a=n/7*6.28;d.position.set(px+fx*.5,py+.15,pz+fz*.5);u.a=.8;u.vx=Math.cos(a)*3;u.vz=Math.sin(a)*3;u.vy=.7;d.material.color.set(0xd9c7a0);d.scale.set(.35,.35,.35)}}
+ if(p>=.2&&p<.42){P.updateMatrixWorld(true);kFoot.getWorldPosition(kV);
+  const m=add(new THREE.SphereGeometry(.24,8,6),new THREE.MeshBasicMaterial({color:p<.32?0xffffff:0xffd070,transparent:true,opacity:.75,blending:THREE.AdditiveBlending,depthWrite:false}),kV.x,kV.y,kV.z);let q=0;m.rotation.y=face;m.scale.set(1,1,2.2);
+  anims.push(d2=>{q+=d2;m.scale.set(1-q/.24,1-q/.24,2.2);m.material.opacity=Math.max(0,.75*(1-q/.24));if(q>.24){S.remove(m);return true}return false});
+  if(kFx===2&&p>=.32){kFx=3;fovK=Math.max(fovK,.55);
+   [[.25,.42,3.2,.28,0xffffff],[.12,.22,6,.36,0xffc24a]].forEach(([r0,r1,g,dur,cl])=>{const r=add(new THREE.RingGeometry(r0,r1,28),new THREE.MeshBasicMaterial({color:cl,transparent:true,opacity:.9,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}),kV.x+fx*.2,kV.y,kV.z+fz*.2);r.rotation.y=face;let t=0;anims.push(d2=>{t+=d2;const k=t/dur;r.scale.setScalar(1+k*g);r.material.opacity=.9*(1-k);if(k>=1){S.remove(r);return true}return false})});
+   for(let n=0;n<8;n++){const d=dust[di++%40],u=d.userData;d.position.set(kV.x,kV.y,kV.z);u.a=.8;u.vx=fx*5+(Math.random()-.5)*5;u.vz=fz*5+(Math.random()-.5)*5;u.vy=(Math.random()-.3)*4;d.material.color.set(0xffffff);d.scale.set(.3,.3,.3)}}}
+}
 const swim0=()=>false;let flipT=0,flipA=0,airPoseT=0,jumpS=0,fovK=0;const FLIPD=.62;
 function flipStep(dt){flipA=0;
  if(gdS>.01)P.position.y-=gdS*(.13+(punchT>0?0:.04*Math.sin(now/150)));
@@ -3903,7 +3937,7 @@ function combat(dt,now){if(isOwner){kickCd=0;darkBallCd=0;bladeCd=0;boneCd=0;sle
   e.bar.position.set(e.x,4.3,e.z);e.bar.quaternion.copy(C.quaternion);e.fg.scale.x=Math.max(.001,e.hp/30);e.fg.position.x=-(1-e.hp/30)*.75});
 }
 const P=new THREE.Group();S.add(P);P.rotation.order='YXZ';
-const legs=[-.28,.28].map(x=>{const p=new THREE.Group();p.position.set(x,1.1,0);P.add(p);add(new THREE.BoxGeometry(.55,1.1,.55),M(0x94b02a),0,-.55,0,p);return p});
+const shin=[];const legs=[-.28,.28].map(x=>{const p=new THREE.Group();p.position.set(x,1.1,0);P.add(p);add(new THREE.BoxGeometry(.55,.57,.55),M(0x94b02a),0,-.28,0,p);const k=new THREE.Group();k.position.set(0,-.55,0);p.add(k);add(new THREE.BoxGeometry(.55,.56,.55),M(0x94b02a),0,-.27,0,k);shin.push(k);return p});const kFoot=new THREE.Object3D();kFoot.position.set(0,-.55,0);shin[1].add(kFoot);
 add(new THREE.BoxGeometry(1.1,1.1,.55),M(0x0b5fb8),0,1.65,0,P);
 const fArm=[];const arms=[-1,1].map(s=>{const p=new THREE.Group();p.position.set(s*.83,2.2,0);p.rotation.z=s*.15;P.add(p);add(new THREE.BoxGeometry(.55,.57,.55),M(0xf2c01e),0,-.28,0,p);const fa=new THREE.Group();fa.position.set(0,-.55,0);p.add(fa);add(new THREE.BoxGeometry(.55,.57,.55),M(0xf2c01e),0,-.28,0,fa);fArm.push(fa);return p});
 arms.forEach((a,i)=>{const orig=a.add.bind(a);a.add=function(o){if(o&&o.position&&o!==fArm[i]&&o.position.y<=-.55){o.position.y+=.55;return fArm[i].add(o)}return orig(o)}});
@@ -4172,7 +4206,7 @@ function step(dt,now){if(flight){flightUpdate(dt,now);return}
  let moving=false;dashCd-=dt;dashT-=dt;combat(dt,now);
  if(dashReq&&dashCd<=0){dashCd=0;dashT=.2;if(l>.1){const s=Math.sin(yaw),c=Math.cos(yaw);dashX=c*ix+s*iz;dashZ=-s*ix+c*iz;const m=Math.hypot(dashX,dashZ);dashX/=m;dashZ/=m}else{dashX=Math.sin(face);dashZ=Math.cos(face)}}dashReq=false;
  if(dashT>0){for(let k=0;k<2;k++){const m=dust[di++%40],u=m.userData;m.position.set(px-dashX*.6+(Math.random()-.5)*.8,py+.3+Math.random()*.4,pz-dashZ*.6+(Math.random()-.5)*.8);u.a=1;u.vx=-dashX*2+(Math.random()-.5)*2;u.vz=-dashZ*2+(Math.random()-.5)*2;u.vy=1+Math.random()*1.5;m.material.color.set(inIsl(px,pz)?0xd9c7a0:0xffffff);m.scale.set(.6,.6,.6)}}
- if(l>.1||dashT>0){const s=Math.sin(yaw),c=Math.cos(yaw),D=dashT>0,dx=D?dashX:c*ix+s*iz,dz=D?dashZ:-s*ix+c*iz,sp=(D?48:(flying?(sleighOn?40:24):(inIsl(px,pz)||wkW())?15:8)*(tailOwned&&tailOn?2:1)*(spdBoost>0?1.5:1)*w5Slow)*dt;
+ if(l>.1||dashT>0){const s=Math.sin(yaw),c=Math.cos(yaw),D=dashT>0,dx=D?dashX:c*ix+s*iz,dz=D?dashZ:-s*ix+c*iz,sp=(D?48:(flying?(sleighOn?40:24):(inIsl(px,pz)||wkW())?15:8)*(tailOwned&&tailOn?2:1)*(spdBoost>0?1.5:1)*w5Slow*(kickT>.2&&!flying&&!D?.3:1))*dt;
   let nx=px+dx*sp,nz=pz+dz*sp;
   if(!walk(nx,nz)){if(walk(nx,pz))nz=pz;else if(walk(px,nz))nx=px;else{nx=px;nz=pz}}
   (flying&&py>18?[]:col).forEach(k=>{const d=Math.hypot(nx-k.x,nz-k.z),m=k.r+.5;if(d<m){nx=k.x+(nx-k.x)/d*m;nz=k.z+(nz-k.z)/d*m}});
@@ -4240,7 +4274,7 @@ function step(dt,now){if(flight){flightUpdate(dt,now);return}
   legs[0].rotation.x=limbS[0];legs[1].rotation.x=limbS[1];arms[0].rotation.x=limbS[2];arms[1].rotation.x=limbS[3]}
  {landK*=Math.max(0,1-dt*9);if(gnd&&was>py-.02&&lastVy<-6&&!swim)landK=Math.min(.2,-lastVy*.011);lastVy=vy;const q=landK;P.scale.set(1+q*.6,1-q,1+q*.6)}
  legs[0].position.y=1.1+l0*.17;legs[1].position.y=1.1+l1*.17;
- P.position.set(px,py+(swim?(moving?.42+Math.sin(swPh*2)*.05+Math.sin(now/700)*.04:.18+Math.sin(now/650)*.07):(moving&&gnd?Math.abs(Math.sin(strPh))*.14*gw:0)),pz);P.rotation.y=face+pTw+.35*gdS;P.rotation.x-=flipA;P.rotation.x+=((swim?(moving?1.42+Math.sin(swPh*2)*.05:.14):flying?(sleighOn?.1:(moving?1.25:.1)):dashT>0?.6:punchT>0?.1+pLean:(moving&&gnd?.12*gw:0))-P.rotation.x)*Math.min(1,dt*14);P.rotation.z+=((swim&&moving?Math.sin(swPh)*.13:moving&&gnd&&!swim&&punchT<=0&&dashT<=0?Math.sin(strPh)*.05*gw:0)-P.rotation.z)*Math.min(1,dt*16); capeUpdate(now,moving,gnd,swim);try{airSpinStep(dt)}catch(e){}
+ P.position.set(px,py+(swim?(moving?.42+Math.sin(swPh*2)*.05+Math.sin(now/700)*.04:.18+Math.sin(now/650)*.07):(moving&&gnd?Math.abs(Math.sin(strPh))*.14*gw:0)),pz);P.rotation.y=face+pTw+.35*gdS;P.rotation.x-=flipA+kLx;P.rotation.z-=kLz;P.rotation.x+=((swim?(moving?1.42+Math.sin(swPh*2)*.05:.14):flying?(sleighOn?.1:(moving?1.25:.1)):dashT>0?.6:punchT>0?.1+pLean:(moving&&gnd?.12*gw:0))-P.rotation.x)*Math.min(1,dt*14);P.rotation.z+=((swim&&moving?Math.sin(swPh)*.13:moving&&gnd&&!swim&&punchT<=0&&dashT<=0?Math.sin(strPh)*.05*gw:0)-P.rotation.z)*Math.min(1,dt*16); capeUpdate(now,moving,gnd,swim);try{airSpinStep(dt)}catch(e){}try{kickPose(dt,gnd,swim)}catch(e){}
  hp=Math.max(0,Math.min(100,hp+(swim?0:isl&&gnd&&!(boss.aggro&&boss.alive)&&!rex.alive&&performance.now()-lastHurt>2500?5:0)*dt));
  jIdle+=dt;if(jIdle<=1){jT+=dt;if(jT>3){stT+=dt;if(stT>=2){stT-=2;st=Math.max(0,st-20)}}}else{stT=0;st=Math.min(100,st+50*dt)}
  if(st<=0)stLock=true;if(st>=100)stLock=false;const sf=$('stf');sf.style.width=st+'%';sf.style.background=stLock?'#ff8a3d':'#4cc9ff';const hf=$('hpf');hf.style.width=hp+'%';hf.style.background=hp>50?'#2ee56a':hp>25?'#ffc233':'#ff4040';
