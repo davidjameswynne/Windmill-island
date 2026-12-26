@@ -4257,7 +4257,7 @@ var LS='sl-audio',st={amb:1,mus:1,av:.5,mv:.5};
 try{var q=JSON.parse(localStorage.getItem(LS)||'{}');for(var k in q)if(k in st)st[k]=q[k]}catch(e){}
 function save(){try{localStorage.setItem(LS,JSON.stringify(st))}catch(e){}}
 var AC=window.AudioContext||window.webkitAudioContext,ctx=null,E=null;
-var BPM=74,BEAT=60/BPM,EIGHTH=BEAT/2,BAR=BEAT*4;
+var BPM=50,BEAT=60/BPM,EIGHTH=BEAT/2,BAR=BEAT*4;
 function mtof(m){return 440*Math.pow(2,(m-69)/12)}
 // ---- engine builder (works with a live or offline context)
 function build(c,live){
@@ -4265,20 +4265,27 @@ function build(c,live){
   var comp=c.createDynamicsCompressor();comp.threshold.value=-18;comp.ratio.value=3;
   mus.connect(comp);amb.connect(comp);comp.connect(c.destination);
   e.mus=mus;e.amb=amb;
-  // soft room reverb for the piano: two feedback delays
-  var pin=c.createGain(),dry=c.createGain(),wet=c.createGain();dry.gain.value=.8;wet.gain.value=.34;
-  var d1=c.createDelay(1),d2=c.createDelay(1),fb1=c.createGain(),fb2=c.createGain(),lp=c.createBiquadFilter();
-  d1.delayTime.value=.29;d2.delayTime.value=.41;fb1.gain.value=.38;fb2.gain.value=.34;lp.type='lowpass';lp.frequency.value=2600;
-  pin.connect(dry);dry.connect(mus);pin.connect(d1);pin.connect(d2);d1.connect(fb1);fb1.connect(d1);d2.connect(fb2);fb2.connect(d2);d1.connect(lp);d2.connect(lp);lp.connect(wet);wet.connect(mus);
-  e.pin=pin;
+  // warm hall reverb (generated impulse response, darker as it fades)
+  var pin=c.createGain(),dry=c.createGain(),wet=c.createGain(),pre=c.createDelay(.2),cv=c.createConvolver();dry.gain.value=.85;wet.gain.value=.5;pre.delayTime.value=.025;
+  (function(){var sr=c.sampleRate,L=Math.floor(sr*3.4),ir=c.createBuffer(2,L,sr);for(var ch=0;ch<2;ch++){var d=ir.getChannelData(ch),lp=0;for(var i=0;i<L;i++){var t=i/L,env=Math.pow(1-t,2.6),k=.08+.82*t;lp+=(Math.random()*2-1-lp)*(1-k);d[i]=lp*env*(i<sr*.02?i/(sr*.02):1)*1.6}}cv.buffer=ir})();
+  pin.connect(dry);dry.connect(mus);pin.connect(pre);pre.connect(cv);cv.connect(wet);wet.connect(mus);
+  e.pin=pin;e.nbuf=c.createBuffer(1,Math.floor(c.sampleRate*.1),c.sampleRate);(function(){var d=e.nbuf.getChannelData(0);for(var i=0;i<d.length;i++)d[i]=Math.random()*2-1})();
   // ---- piano voice
   e.note=function(t,midi,dur,vel){
-    var f=mtof(midi),g=c.createGain(),fl=c.createBiquadFilter();fl.type='lowpass';fl.frequency.value=Math.min(6000,900+f*5);
-    var parts=[[1,1],[2,.32],[3,.14],[4,.06],[5,.03]],life=Math.max(.8,Math.min(4.5,dur*1.0+1.2-(midi-48)*.02));
-    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vel,t+.006);
-    g.gain.exponentialRampToValueAtTime(Math.max(.0002,vel*.3),t+.35);g.gain.exponentialRampToValueAtTime(.0001,t+life);
-    for(var i=0;i<parts.length;i++){var o=c.createOscillator(),pg=c.createGain();o.type='sine';o.frequency.value=f*parts[i][0]*(1+(Math.random()-.5)*.0012);pg.gain.value=parts[i][1];o.connect(pg);pg.connect(g);o.start(t);o.stop(t+life+.05)}
-    g.connect(fl);fl.connect(pin);
+    t+=Math.random()*.014;var f=mtof(midi),out=c.createGain(),fl=c.createBiquadFilter(),life=Math.max(2.2,Math.min(6.5,dur+2.4-(midi-40)*.03));
+    fl.type='lowpass';fl.frequency.value=Math.min(4200,700+f*3.2+vel*3500);fl.Q.value=.3;
+    // 2 slightly detuned strings per note, partials that fade at different speeds (like a real piano)
+    var parts=[[1,1,1],[2,.42,.8],[3,.2,.6],[4,.1,.45],[5,.05,.35],[6,.025,.3]],B=.00035;
+    for(var s2=0;s2<2;s2++){var det=s2?1.0012:.9990;
+      for(var i=0;i<parts.length;i++){var n=parts[i][0],o=c.createOscillator(),g=c.createGain(),pl=life*parts[i][2];
+        o.type='sine';o.frequency.value=f*n*Math.sqrt(1+B*n*n)*det;
+        g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vel*parts[i][1]*.5,t+.008);
+        g.gain.exponentialRampToValueAtTime(Math.max(.0002,vel*parts[i][1]*.5*.34),t+.5+.1*n);g.gain.exponentialRampToValueAtTime(.0001,t+pl);
+        o.connect(g);g.connect(out);o.start(t);o.stop(t+pl+.05)}}
+    // soft felt-hammer thump
+    var nb=c.createBufferSource();nb.buffer=e.nbuf;var nf=c.createBiquadFilter(),ng=c.createGain();nf.type='bandpass';nf.frequency.value=Math.min(2500,f*2.2);nf.Q.value=.8;
+    ng.gain.setValueAtTime(vel*.35,t);ng.gain.exponentialRampToValueAtTime(.0001,t+.05);nb.connect(nf);nf.connect(ng);ng.connect(out);nb.start(t);nb.stop(t+.08);
+    out.connect(fl);fl.connect(pin);
   };
   // ---- generative score: canon-style progression, arpeggios + singing melody
   var PROG=[[48,[0,4,7,11]],[43,[0,4,7,11]],[45,[0,3,7,10]],[40,[0,3,7,10]],[41,[0,4,7,11]],[48,[0,4,7,11]],[41,[0,4,7,14]],[43,[0,4,7,10]]];
@@ -4288,12 +4295,12 @@ function build(c,live){
     var ch=PROG[n%8],root=ch[0],iv=ch[1],tones=[];
     for(var o=0;o<3;o++)for(var j=0;j<iv.length;j++)tones.push(root+24+iv[j]+o*12-(o?0:0));
     // bass: root + fifth an octave below
-    e.note(t,root,BAR*.95,.34);e.note(t+BEAT*2,root+7,BEAT*2,.2);
+    e.note(t,root,BAR*.95,.3);e.note(t+BEAT*2,root+7,BEAT*2,.17);
     var pat=[0,2,1,3,2,4,3,2],sw=.78+.22*Math.sin(n*.5);
-    for(var i=0;i<8;i++){var v=(.15+.04*(i%2===0?1:0)+.03*Math.sin(n*.7+i))*sw*1.0;e.note(t+i*EIGHTH,tones[pat[i]+(n%16>=8?2:0)]-12,EIGHTH*2.6,Math.max(.08,v))}
+    for(var i=0;i<8;i++){var v=(.12+.035*(i%2===0?1:0)+.02*Math.sin(n*.7+i))*sw;e.note(t+i*EIGHTH,tones[pat[i]+(n%16>=8?2:0)]-12,EIGHTH*3,Math.max(.07,v))}
     // melody
     var lead=(n%16)>=4;
-    if(lead){for(var b=0;b<4;b++){if(rnd()<(b%2===0?.8:.45)){var step=[-2,-1,-1,0,1,1,2][Math.floor(rnd()*7)];mel+=step;if(mel>16)mel-=3;if(mel<6)mel+=3;e.note(t+b*BEAT+(rnd()<.25?EIGHTH:0),scaleNote(mel),BEAT*(rnd()<.4?3:1.6),.26)}}}
+    if(lead){for(var b=0;b<4;b++){if(rnd()<(b%2===0?.7:.35)){var step=[-2,-1,-1,0,1,1,2][Math.floor(rnd()*7)];mel+=step;if(mel>16)mel-=3;if(mel<6)mel+=3;e.note(t+b*BEAT+(rnd()<.25?EIGHTH:0),scaleNote(mel),BEAT*(rnd()<.4?3:1.6),.21)}}}
   };
   // ---- ambience: ocean swells + soft wind
   var len=c.sampleRate*4,buf=c.createBuffer(1,len,c.sampleRate),d=buf.getChannelData(0),b=0;
@@ -4309,7 +4316,7 @@ function build(c,live){
 }
 // ---- live control
 var timer=null,nextBar=0,barN=0,started=false;
-function levels(){if(!E)return;var t=ctx.currentTime;E.mus.gain.cancelScheduledValues(t);E.mus.gain.linearRampToValueAtTime(st.mus?st.mv*.55:0,t+.4);E.amb.gain.cancelScheduledValues(t);E.amb.gain.linearRampToValueAtTime(st.amb?st.av*.16:0,t+.4)}
+function levels(){if(!E)return;var t=ctx.currentTime;E.mus.gain.cancelScheduledValues(t);E.mus.gain.linearRampToValueAtTime(st.mus?st.mv*.7:0,t+.4);E.amb.gain.cancelScheduledValues(t);E.amb.gain.linearRampToValueAtTime(st.amb?st.av*.16:0,t+.4)}
 function pump(){if(!E||!st.mus)return;while(nextBar<ctx.currentTime+3.5){E.bar(nextBar,barN++);nextBar+=BAR}}
 function sched(){if(timer)clearInterval(timer);timer=null;if(st.mus&&ctx&&ctx.state==='running'){nextBar=Math.max(nextBar,ctx.currentTime+.15);pump();timer=setInterval(pump,500)}}
 function start(){
