@@ -145,7 +145,7 @@ button{margin-top:12px;font:inherit;font-weight:700;font-size:18px;padding:10px 
 })();
 </script>
 <div id="splash"><svg viewBox="0 0 512 512"><defs><linearGradient id="sg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6c8"/><stop offset=".5" stop-color="#ffd23f"/><stop offset="1" stop-color="#ff9d2e"/></linearGradient></defs><path d="M256 40 L292 164 L430 200 L292 236 L256 380 L220 236 L82 200 L220 164 Z" fill="url(#sg)"/><path d="M256 40 L292 164 L256 200 Z" fill="#fff" opacity=".5"/><path d="M130 430 L190 392 L256 380 L322 392 L382 430 L340 470 L172 470 Z" fill="#3fae4f"/><path d="M130 430 L382 430 L340 470 L172 470 Z" fill="#6b4a2f"/></svg><h2>Star Legacy</h2><p>Loading your adventure...</p><div class="bar"><i></i></div></div><script>setTimeout(function(){var e=document.getElementById('splash');if(e){e.classList.add('off');setTimeout(function(){e.remove()},800)}},9000)</script>
-<div id="hud" class="p"><span id="sc">Windmill Island</span><span id="tm" style="display:none"></span></div><button id="chatshow" type="button">\uD83D\uDCAC<b id="chatbd2"></b></button><div id="chatp"><div id="chatrow"><input id="chatin" dir="ltr" maxlength="120" placeholder="Chat 2" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="send"><button id="chatsend" type="button">Send</button><button id="chathide" type="button">\u2715</button></div><div id="chatlog"></div></div>
+<div id="hud" class="p"><span id="sc">Windmill Island</span><span id="tm" style="display:none"></span></div><button id="chatshow" type="button">&#128172;<b id="chatbd2"></b></button><div id="chatp"><div id="chatrow"><input id="chatin" dir="ltr" maxlength="120" placeholder="Chat 2" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="send"><button id="chatsend" type="button">Send</button><button id="chathide" type="button">&#10005;</button></div><div id="chatlog"></div></div>
 <div id="hp" class="p"><div id="hpf"></div></div>
 <div id="st" class="p"><div id="stf"></div></div>
 <button id="skinbtn">Avatar</button><button id="srvbtn">Servers</button>
@@ -195,7 +195,7 @@ const sunSp=(()=>{const c=document.createElement('canvas');c.width=c.height=128;
 let fxLast=0,fxFrames=0,fxT=0,fxSlow=0;
 function fxMark(){S.traverse(o=>{if(!o.isMesh||(o.userData&&o.userData.fxm))return;o.userData=o.userData||{};o.userData.fxm=1;const mt=Array.isArray(o.material)?o.material[0]:o.material;if(!mt)return;const gt=o.geometry&&o.geometry.type;
   o.castShadow=!(mt.transparent||mt.isMeshBasicMaterial||gt==='RingGeometry'||gt==='CircleGeometry'||gt==='PlaneGeometry');o.receiveShadow=!!mt.isMeshStandardMaterial})}
-let fxPrev=0;function fxPerf(dt,now){const rd=fxPrev?Math.min(1,(now-fxPrev)/1000):0;fxPrev=now;if(!fxOn||!rd)return;fxFrames++;fxT+=rd;if(fxT>=4){const fps=fxFrames/fxT;fxFrames=0;fxT=0;if(fps<20){fxSlow++;if(fxSlow>=2){fxOn=false;sun.castShadow=false;try{localStorage.setItem('wi-fx','0')}catch(e){}try{msg('Shadows turned off to keep the game fast. Tap FX to turn them back on',4000)}catch(e){}}}else fxSlow=0}}
+let fxPrev=0;function fxPerf(dt,now){const rd=fxPrev?Math.min(1,(now-fxPrev)/1000):0;fxPrev=now;if(!fxOn||!rd)return;fxFrames++;fxT+=rd;if(fxT>=4){const fps=fxFrames/fxT;fxFrames=0;fxT=0;if(fps<20){fxSlow++;if(fxSlow>=2){fxOn=false;sun.castShadow=false;try{localStorage.setItem('wi-fx','0')}catch(e){}try{msg('Shadows turned off to keep the game fast. Turn Effects back on in the Menu',4000)}catch(e){}}}else fxSlow=0}}
 const M=c=>new THREE.MeshStandardMaterial({color:c,flatShading:true,roughness:1});
 const add=(g,m,x,y,z,p)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);(p||S).add(o);return o};
 let sd=7;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
@@ -3836,7 +3836,7 @@ function buildXmas(){try{
    g.position.set(p[0],1,p[1]);g.scale.setScalar(1.1);S.add(g);col.push({x:p[0],z:p[1],r:1.2})}
   for(let i=0;i<3;i++){const p=pick(ix,iz,r);if(!p)continue;const g=new THREE.Group();const bx=new THREE.Mesh(giftG,giftCols[(rnd()*5)|0]);bx.position.y=.55;g.add(bx);const a1=new THREE.Mesh(rib1,ribM);a1.position.y=.55;g.add(a1);const a2=new THREE.Mesh(rib2,ribM);a2.position.y=.55;g.add(a2);const bw=new THREE.Mesh(bowG,ribM);bw.position.y=1.25;g.add(bw);g.rotation.y=rnd()*6;g.position.set(p[0],1,p[1]);S.add(g)}
  }));
- const h=document.createElement('div');h.className='p';h.style.cssText='position:fixed;left:12px;top:calc(env(safe-area-inset-top,0px) + 150px);font-size:15px;padding:4px 12px;z-index:4;pointer-events:none';document.body.appendChild(h);xmasHud=h;xmasHudUpd();
+ const h=document.createElement('div');h.className='p';h.style.cssText='position:fixed;left:12px;top:calc(env(safe-area-inset-top,0px) + 184px);font-size:15px;padding:4px 12px;z-index:4;pointer-events:none';document.body.appendChild(h);xmasHud=h;xmasHudUpd();
  }catch(e){}}
 function xmasSpawnDrop(){if(xmasDrop)return;const g=new THREE.Group();const o=new THREE.Mesh(new THREE.SphereGeometry(1.1,9,7),new THREE.MeshStandardMaterial({color:0xf07a10,emissive:0x6a2a00,flatShading:true}));o.scale.set(1.1,.9,1.1);g.add(o);const st=new THREE.Mesh(new THREE.CylinderGeometry(.15,.22,.5,6),new THREE.MeshStandardMaterial({color:0x3a5a1a}));st.position.y=1.0;g.add(st);
  const gl=new THREE.Mesh(new THREE.SphereGeometry(2.0,8,6),new THREE.MeshBasicMaterial({color:0xb050ff,transparent:true,opacity:.28,depthWrite:false}));g.add(gl);
@@ -3975,8 +3975,8 @@ const pinchCalc=()=>{const a=[];tpts.forEach((v,k)=>{if(k!==jid)a.push(v)});if(a
 document.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;tpts.set(e.pointerId,{x:e.clientX,y:e.clientY});pinchCalc()});
 document.addEventListener('pointermove',e=>{if(!tpts.has(e.pointerId))return;tpts.set(e.pointerId,{x:e.clientX,y:e.clientY});pinchCalc()});
 const upz=e=>{if(tpts.delete(e.pointerId))pinchCalc()};document.addEventListener('pointerup',upz);document.addEventListener('pointercancel',upz);
-{const zc=document.createElement('div');zc.style.cssText='position:fixed;right:10px;top:42%;display:flex;flex-direction:column;gap:8px;z-index:30';
- const fb=document.createElement('div');fb.style.cssText='position:fixed;right:10px;top:calc(42% + 104px);width:42px;height:42px;border-radius:50%;background:rgba(0,0,0,.4);color:#fff;font:700 14px/42px system-ui;text-align:center;user-select:none;touch-action:none;z-index:30';const fbu=()=>{fb.textContent='FX';fb.style.opacity=fxOn?1:.45};fbu();fb.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();fxOn=!fxOn;sun.castShadow=fxOn;try{localStorage.setItem('wi-fx',fxOn?'1':'0')}catch(er){}fbu();msg(fxOn?'Shadows and water shine ON':'Shadows and water shine OFF',1800)});document.body.appendChild(fb);
+{const zc=document.createElement('div');zc.id='rb';
+ window.slFx=v=>{if(v!==undefined){fxOn=!!v;fxSlow=0;sun.castShadow=fxOn;try{localStorage.setItem('wi-fx',fxOn?'1':'0')}catch(er){}}return fxOn};
  [['+',1/1.5],['\u2212',1.5]].forEach(([t,f])=>{const b=document.createElement('div');b.textContent=t;b.style.cssText='width:42px;height:42px;border-radius:50%;background:rgba(0,0,0,.4);color:#fff;font:700 24px/42px system-ui;text-align:center;user-select:none;touch-action:none';b.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();zoomBy(f)});zc.appendChild(b)});document.body.appendChild(zc)}
 $('again').addEventListener('pointerdown',e=>e.stopPropagation());
 $('again').addEventListener('click',reset);
@@ -4438,17 +4438,25 @@ var css='#slm{position:fixed;inset:0;z-index:2147482000;display:none;align-items
 +'#slm .tg{flex:0 0 auto;width:62px;padding:7px 0;border:0;border-radius:99px;font:800 13px inherit;font-family:inherit;cursor:pointer;background:#ffcc33;color:#3a2300;margin:0}#slm .tg.off{background:rgba(255,255,255,.16);color:#c9d2ff}'
 +'#slm .bt{display:block;width:100%;margin:10px 0 0;padding:13px;border:0;border-radius:14px;font:800 17px inherit;font-family:inherit;cursor:pointer}#slm .go{background:linear-gradient(180deg,#ffe27a,#ffb02e);color:#3a2300}#slm .qt{background:rgba(255,255,255,.12);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}'
 +'#slm .hn{margin-top:10px;font-size:12.5px;color:#9fabe0;text-align:center}'
-+'#slb{position:fixed;right:10px;top:calc(42% + 152px);width:42px;height:42px;border-radius:50%;border:0;padding:0;margin:0;background:rgba(0,0,0,.4);color:#fff;font:700 19px/42px system-ui;text-align:center;z-index:50;cursor:pointer;touch-action:manipulation}';
++'#rb{position:fixed;right:10px;top:min(42%,calc(100% - 442px));display:flex;flex-direction:column;gap:8px;z-index:50}#rb button{width:42px;height:42px;border-radius:50%;border:0;padding:0;margin:0;background:rgba(11,16,48,.72);color:#ffd23f;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;position:static}#rb svg{width:22px;height:22px;display:block}'
++'@media(max-height:580px){#rb{top:8px;right:200px;flex-direction:row}}@media(max-height:580px) and (max-width:640px){#rb{top:170px;right:auto;left:12px}}'
++'#slh{position:fixed;inset:0;z-index:2147482500;display:none;overflow-y:auto;color:#fff;font-family:Inter,system-ui,"Trebuchet MS",sans-serif;background:radial-gradient(900px 600px at 50% 0%,#3a2a9a,rgba(58,42,154,0) 60%),linear-gradient(#0b1030,#101a4a 55%,#0e5b7c)}#slh.on{display:flex}'
++'#slh .in{margin:auto;width:min(420px,92vw);padding:22px 0;text-align:center}#slh h2{margin:0 0 16px;font-size:clamp(32px,7vw,50px);font-weight:900;letter-spacing:-.02em;color:#ffd23f}'
++'#slh button{display:block;width:100%;min-height:50px;margin:10px 0 0;border:0;border-radius:14px;font:800 17px Inter,system-ui,sans-serif;cursor:pointer;background:rgba(255,255,255,.13);color:#fff}#slh .go{background:linear-gradient(#ffe27a,#ffb02e);color:#3a2300}'
++'#slh label{display:block;text-align:left;font-weight:700;font-size:15px;margin:20px 0 6px}#slh .nr{display:flex;gap:8px}#slh input{flex:1;min-width:0;padding:12px 14px;border:0;border-radius:12px;font-size:16px;font-family:inherit;background:#fff;color:#10243a}#slh .nr button{width:auto;margin:0;padding:0 20px;background:#ffd23f;color:#3a2300}'
++'#slh p{margin:8px 0 0;font-size:14px;line-height:1.45;color:#c7d0ff;text-align:left;min-height:20px}#slh button:focus-visible,#slm button:focus-visible,#rb button:focus-visible{outline:3px solid #7ae8ff;outline-offset:2px}#slm .pn{max-height:96vh;overflow-y:auto}'
++'@media(max-height:480px){#slm .pn{padding:12px 20px;display:grid;grid-template-columns:1fr 1fr;column-gap:10px}#slm .pn>*{grid-column:1/-1}#slm .rw{margin:7px 0}#slm #slres{grid-column:1}#slm #slq{grid-column:2}#slm .hn{margin-top:6px}#slh .in{padding:12px 0;width:min(560px,92vw);display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 10px}#slh .in>*{grid-column:1/-1}#slh h2{margin:0 0 6px;font-size:32px}#slh .in>button{grid-column:auto;font-size:15px}#slh label{margin-top:14px}}';
 var sty=document.createElement('style');sty.textContent=css;document.head.appendChild(sty);
 var m=document.createElement('div');m.id='slm';
 m.innerHTML='<div class="pn"><h3>Star Legacy</h3><div class="sb">Menu</div>'
 +'<div class="rw"><b>Ambient sound</b><input type="range" id="slav" min="0" max="1" step=".05"><button class="tg" id="slat">On</button></div>'
 +'<div class="rw"><b>Music</b><input type="range" id="slmv" min="0" max="1" step=".05"><button class="tg" id="slmt">On</button></div>'
++'<div class="rw"><b>Effects</b><span style="flex:1;font-size:13px;line-height:1.35;color:#b8c3f5">Shadows and water shine. Turn off if the game is slow.</span><button class="tg" id="slft">On</button></div>'
 +'<button class="bt go" id="slres">Resume</button><button class="bt qt" id="slq">Quit game</button><div class="hn">Esc: resume &nbsp;&middot;&nbsp; Enter: quit</div></div>';
 document.body.appendChild(m);
 var $=function(i){return document.getElementById(i)};
 ['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','touchmove','click','keydown','keyup','wheel'].forEach(function(ev){m.addEventListener(ev,function(e){e.stopPropagation()})});
-function refresh(){$('slav').value=st.av;$('slmv').value=st.mv;var a=$('slat'),u=$('slmt');a.textContent=st.amb?'On':'Off';a.className='tg'+(st.amb?'':' off');u.textContent=st.mus?'On':'Off';u.className='tg'+(st.mus?'':' off')}
+function refresh(){$('slav').value=st.av;$('slmv').value=st.mv;var a=$('slat'),u=$('slmt');a.textContent=st.amb?'On':'Off';a.className='tg'+(st.amb?'':' off');u.textContent=st.mus?'On':'Off';u.className='tg'+(st.mus?'':' off');var f=$('slft'),fo=window.slFx?slFx():true;f.textContent=fo?'On':'Off';f.className='tg'+(fo?'':' off');[a,u,f].forEach(function(x,i){x.setAttribute('aria-pressed',x.textContent==='On');x.setAttribute('aria-label',['Ambient sound','Music','Effects'][i])})}
 function open(){refresh();m.classList.add('on');start()}
 function close(){m.classList.remove('on')}
 function toggle(){m.classList.contains('on')?close():open()}
@@ -4456,6 +4464,7 @@ $('slat').onclick=function(){st.amb=st.amb?0:1;save();levels();refresh()};
 $('slmt').onclick=function(){st.mus=st.mus?0:1;save();levels();sched();refresh()};
 $('slav').oninput=function(){st.av=+this.value;if(st.av>0&&!st.amb)st.amb=1;save();levels();refresh()};
 $('slmv').oninput=function(){st.mv=+this.value;if(st.mv>0&&!st.mus){st.mus=1;sched()}save();levels();refresh()};
+$('slft').onclick=function(){if(window.slFx)slFx(!slFx());refresh()};
 $('slres').onclick=close;
 function canQuit(){try{return location.pathname==='/play'||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: minimal-ui)').matches}catch(e){return false}}
 $('slq').onclick=function(){
@@ -4465,12 +4474,28 @@ $('slq').onclick=function(){
   setTimeout(function(){try{location.href='/'}catch(e){}},300);
 };
 addEventListener('keydown',function(e){
-  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();toggle()}
-  else if(e.key==='Enter'&&m.classList.contains('on')){e.preventDefault();$('slq').click()}
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();if(h.classList.contains('on'))homeClose();else toggle()}
+  else if(e.key==='Enter'&&m.classList.contains('on')&&!m.contains(document.activeElement)){e.preventDefault();$('slq').click()}
 },true);
-var b=document.createElement('button');b.id='slb';b.textContent='\u266A';b.title='Sound and menu';
-['pointerdown','touchstart','touchend','mousedown','mouseup'].forEach(function(ev){b.addEventListener(ev,function(e){e.stopPropagation()})});
-b.onclick=function(e){e.stopPropagation();toggle()};document.body.appendChild(b);
+// ---- Home screen: name, website, community chat
+var hosted=location.pathname==='/play',SITE='https://windmill-island.onrender.com';
+var h=document.createElement('div');h.id='slh';h.setAttribute('role','dialog');h.setAttribute('aria-label','Home');
+h.innerHTML='<div class="in"><h2>Star Legacy</h2><button class="go" id="slhb">Back to game</button><button id="slhw">Website</button><button id="slhc">Community chat</button>'
++(hosted?'<label for="slhn">Your username</label><div class="nr"><input id="slhn" maxlength="16" autocomplete="off" spellcheck="false" enterkeyhint="done"><button id="slhs">Save</button></div><p id="slhm" role="status"></p>':'<p>In this preview your username comes from your Claude account. On the website you can change it here.</p>')
++'<p>Your level, money and items are saved when you open the website or chat.</p></div>';
+document.body.appendChild(h);
+['pointerdown','pointerup','mousedown','mouseup','touchstart','touchend','touchmove','click','keydown','keyup','wheel'].forEach(function(ev){h.addEventListener(ev,function(e){e.stopPropagation()})});
+function homeOpen(){close();if(hosted){try{$('slhn').value=localStorage.getItem('wi-name')||''}catch(e){}$('slhm').textContent='Other players see this name.'}h.classList.add('on')}
+function homeClose(){h.classList.remove('on');if(document.activeElement&&h.contains(document.activeElement))document.activeElement.blur()}
+function go(p){if(hosted)location.href=p;else window.open(SITE+p,'_blank','noopener')}
+$('slhb').onclick=homeClose;$('slhw').onclick=function(){go('/')};$('slhc').onclick=function(){go('/chat')};
+if(hosted){var saveName=function(){var i=$('slhn'),v=i.value.replace(/[<>]/g,'').trim().slice(0,16);if(!v){$('slhm').textContent='Type a name first.';i.focus();return}
+  try{localStorage.setItem('wi-name',v);i.value=v;var o=$('srvname');if(o)o.value=v;$('slhm').textContent='Saved. You are now '+v+'.';i.blur()}catch(e){$('slhm').textContent='Could not save the name in this browser.'}};
+ $('slhs').onclick=saveName;$('slhn').addEventListener('keydown',function(e){if(e.key==='Enter')saveName()})}
+// ---- Home and Menu buttons, above the zoom buttons
+var bar=$('rb');if(!bar){bar=document.createElement('div');bar.id='rb';document.body.appendChild(bar)}
+[['Menu','<path d="M4 6h16M4 12h16M4 18h16"/>',function(){toggle()},'slb'],['Home','<path d="M3 11.5 12 4l9 7.5M6 10v10h12V10M10 20v-6h4v6"/>',homeOpen,'slhome']].forEach(function(d){var b=document.createElement('button');b.type='button';b.id=d[3];b.title=d[0];b.setAttribute('aria-label',d[0]);b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d[1]+'</svg>';
+ ['pointerdown','touchstart','touchend','mousedown','mouseup'].forEach(function(ev){b.addEventListener(ev,function(e){e.stopPropagation()})});b.onclick=function(e){e.stopPropagation();b.blur();d[2]()};bar.insertBefore(b,bar.firstChild)});
 window.__slAudio={build:build,BAR:BAR,state:st};
 })();
 
