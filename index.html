@@ -3868,6 +3868,20 @@ function nyEvent(now,dt){if(!NYEVENT)return;if(nyInit){nyInit=false;nySpawnDrop(
  // fireworks in the sky around you
  nyFwT-=dt;if(nyFwT<=0){nyFwT=2.2+Math.random()*2.6;if(!under&&!moon&&fxOn){const a=Math.random()*6.283,d=50+Math.random()*40,x=px+Math.sin(a)*d,z=pz+Math.cos(a)*d,y=30+Math.random()*16,cl=NYCOL[(Math.random()*NYCOL.length)|0],as=Math.random()<.2;
   const r=add(new THREE.SphereGeometry(.35,6,5),new THREE.MeshBasicMaterial({color:0xfff0c0}),x,2,z);let q=0;anims.push(d2=>{q+=d2;r.position.y=2+(y-2)*Math.min(1,q/.9);if(q>=.9){S.remove(r);nyFirework(x,y,z,cl,as?13:11,as);return true}return false})}}}
+// ---- confetti: pieces lying on every island, plus a shower that falls wherever you are on one
+let nyConf=null,nyConfOn=false,nyConfT=0;const nyCP=[],nyCO=new THREE.Object3D(),NYCF=[0xff4d6d,0xffd23f,0x4dd2ff,0x5dffa0,0x9b6bff,0xff8ad8,0xffffff];
+const nyCB=60,nyCH=26;   // size of the falling shower around you
+function buildConfetti(){if(!NYEVENT)return;try{
+ let sd=2027;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647},cc=new THREE.Color(),mat=()=>new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide}),pts=[];
+ TPD.forEach(w=>w[2].forEach(([nm,ix,iz,r])=>{for(let i=0,n=Math.round(r*3);i<n;i++){const a=rnd()*6.283,d=Math.sqrt(rnd())*r*.94,x=ix+Math.cos(a)*d,z=iz+Math.sin(a)*d;if(col.some(c=>Math.hypot(x-c.x,z-c.z)<c.r+.3)||rects.some(q=>x>q.x1-.3&&x<q.x2+.3&&z>q.z1-.3&&z<q.z2+.3))continue;pts.push([x,z])}}));
+ const g=new THREE.PlaneGeometry(.34,.2),gm=new THREE.InstancedMesh(g,mat(),pts.length);nyCO.scale.set(1,1,1);
+ pts.forEach((p,i)=>{nyCO.position.set(p[0],1.07+rnd()*.03,p[1]);nyCO.rotation.set(-Math.PI/2+(rnd()-.5)*.3,0,rnd()*6.283);nyCO.updateMatrix();gm.setMatrixAt(i,nyCO.matrix);gm.setColorAt(i,cc.set(NYCF[(rnd()*7)|0]))});gm.frustumCulled=false;gm.userData={n:pts.length};S.add(gm);
+ const N=360;nyConf=new THREE.InstancedMesh(g,mat(),N);nyConf.frustumCulled=false;nyConf.visible=false;
+ for(let i=0;i<N;i++){nyCP.push({x:rnd()*nyCB,y:rnd()*nyCH,z:rnd()*nyCB,v:1.6+rnd()*1.8,s:rnd()*6.28,r:2+rnd()*4});nyConf.setColorAt(i,cc.set(NYCF[i%7]))}S.add(nyConf)}catch(e){}}
+function nyConfetti(now,dt){if(!nyConf)return;nyConfT-=dt;if(nyConfT<=0){nyConfT=.4;nyConfOn=fxOn&&!under&&!moon&&TPD.some(w=>w[2].some(i=>Math.hypot(px-i[1],pz-i[2])<i[3]+12))}
+ nyConf.visible=nyConfOn;if(!nyConfOn)return;const h=nyCB/2,wr=(v,c)=>c-h+((v-c+h)%nyCB+nyCB)%nyCB,t=now/1000;
+ for(let i=0;i<nyCP.length;i++){const p=nyCP[i];p.y-=p.v*dt;if(p.y<0)p.y+=nyCH;nyCO.position.set(wr(p.x+Math.sin(t*1.3+p.s)*.8,px),1.1+p.y,wr(p.z+Math.cos(t*1.1+p.s)*.8,pz));nyCO.rotation.set(t*p.r+p.s,p.s,t*p.r*.6);nyCO.updateMatrix();nyConf.setMatrixAt(i,nyCO.matrix)}
+ nyConf.instanceMatrix.needsUpdate=true}
 // ---- fruit: countdown nuke
 let nyBig=null;function nyShow(t,s,c){if(!nyBig){nyBig=document.createElement('div');nyBig.style.cssText='position:fixed;left:0;right:0;top:24%;text-align:center;pointer-events:none;z-index:40;font-family:Inter,system-ui,sans-serif;font-weight:900;color:#ffd23f;-webkit-text-stroke:3px #3a1a00;paint-order:stroke fill;line-height:1;transition:transform .35s ease-out,opacity .35s';document.body.appendChild(nyBig)}
  nyBig.textContent=t;nyBig.style.fontSize=s;nyBig.style.color=c;nyBig.style.transition='none';nyBig.style.opacity=t?1:0;nyBig.style.transform='scale(1.7)';void nyBig.offsetWidth;nyBig.style.transition='transform .35s ease-out,opacity .4s';nyBig.style.transform='scale(1)'}
@@ -3906,7 +3920,7 @@ function mk27(){const g=new THREE.Group(),body=new THREE.Group();S.add(g);g.add(
 function nyForm(){if(!nyM)nyM=mk27();try{if(sleighOn)sleighOff();carpetOff()}catch(e){}nyM.visible=true;nyT=1;P.visible=false;puff(px,py+2,pz,20);ring5(px,pz,0xffd23f,14,.45);flash('#ffe9a0',.3);msg('27 FORM! All your moves do 2.5x damage. Press 27 Form to change back',3800)}
 function nyUnform(){nyT=0;if(nyM)nyM.visible=false;if(inkT<=0&&!(giantT>0))P.visible=true;NYW.cd[3]=2;puff(px,py+2,pz,14);msg('You return to normal',1500)}
 function nyUpdate(now){const dt=Math.min(.05,Math.max(0,(now-nyLastT)/1000));nyLastT=now;if(isOwner)NYW.cd=[0,0,0,0];else for(let i=0;i<4;i++)NYW.cd[i]-=dt;
- try{nyEvent(now,dt)}catch(e){}
+ try{nyEvent(now,dt)}catch(e){}try{nyConfetti(now,dt)}catch(e){}
  const eating=fruitEat==='ny'&&nyOwned;if(!eating||hp<=0){if(nyT>0)nyUnform();if(nyCount){nyCount=null;if(nyBig)nyBig.style.opacity=0}nyRise=null}
  if(nyCount)nyCountStep(dt);if(nyRise)nyRiseStep(dt);nySwing=Math.max(0,nySwing-dt);
  for(let i=nyBombs.length-1;i>=0;i--){const b=nyBombs[i];b.w-=dt;if(b.w>0)continue;if(!b.m)b.m=nyBomb();if(b.src&&b.src.alive&&typeof b.src.x==='number'){b.x=b.src.x;b.z=b.src.z}b.y-=62*dt;b.m.position.set(b.x,b.y,b.z);b.m.rotation.y+=dt*3;if(Math.random()<.5)banDust(b.x,b.y+2,b.z,0xff8a3d);
@@ -3920,7 +3934,7 @@ function nyUpdate(now){const dt=Math.min(.05,Math.max(0,(now-nyLastT)/1000));nyL
   U.stars.forEach((m,i)=>{const a=now/900+i*.628;m.position.set(Math.cos(a)*3.9,4.4+2.2*Math.sin(now/700+i*1.9),Math.sin(a)*3.9);m.rotation.y=now/300});
   nyDT-=dt;if(nyDT<=0){nyDT=.1;banDust(px+(Math.random()-.5)*5,py+1+Math.random()*5,pz+(Math.random()-.5)*2,NYCOL[(Math.random()*6)|0])}
   w5Def=Math.max(w5Def,.25);w5Slow=Math.max(w5Slow,1.5);hp=Math.min(100,hp+3*dt)}}
-buildNY();
+buildNY();buildConfetti();
 // ===== Island beautification: shaded ground, beaches, foam, cliff layers, rocks, tufts, flowers =====
 const beautFoam=[];
 function buildBeauty(){try{
