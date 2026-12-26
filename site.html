@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Windmill Island - 3D island adventure</title>
+<title>Star Legacy - 3D island adventure</title>
 <meta name="description" content="Explore islands, beat bosses, eat fruits, raid with friends. Play free in your browser or install it as an app.">
 <meta name="theme-color" content="#29b6ff"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png">
 <style>
@@ -11,7 +11,7 @@ p.s{font-size:19px;color:#073a62;margin:0 0 22px}.b{display:inline-block;padding
 .h{margin-top:26px;background:rgba(255,255,255,.92);border-radius:16px;padding:16px 18px;line-height:1.5}.h h2{margin:0 0 6px;font-size:20px}code{background:#e8f3fb;padding:1px 5px;border-radius:4px}
 #msg{margin:8px 0;color:#073a62;font-weight:600}
 </style></head><body><div class="w">
-<h1>Windmill Island</h1><p class="s">A 3D island adventure. Swim, fight bosses, find fruits and weapons, raid, and play with friends.</p>
+<h1>Star Legacy</h1><p class="s">A 3D island adventure. Swim, fight bosses, find fruits and weapons, raid, and play with friends.</p>
 <a class="b p" href="/play">&#9654; Play now</a><button class="b i" id="inst" style="display:none">&#11015; Install app</button>
 <div id="msg"></div>
 <div class="g">
@@ -28,7 +28,7 @@ p.s{font-size:19px;color:#073a62;margin:0 0 22px}.b{display:inline-block;padding
 let dp=null;const b=document.getElementById('inst'),m=document.getElementById('msg');
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;b.style.display='inline-block'});
 b.onclick=async()=>{if(!dp)return;dp.prompt();const r=await dp.userChoice;m.textContent=r.outcome==='accepted'?'Installing...':'';dp=null;b.style.display='none'};
-addEventListener('appinstalled',()=>{m.textContent='Installed! Look for Windmill Island on your home screen.'});
+addEventListener('appinstalled',()=>{m.textContent='Installed! Look for Star Legacy on your home screen.'});
 if(/iphone|ipad|ipod/i.test(navigator.userAgent))document.getElementById('ios').style.display='block';
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
 </script></body></html>

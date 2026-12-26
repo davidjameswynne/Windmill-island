@@ -1,4 +1,4 @@
-# Windmill Island - multiplayer server
+# Star Legacy - multiplayer server
 
 Everyone who opens your server's web address can play together. No Claude account or sign-in is needed.
 
