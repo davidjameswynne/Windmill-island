@@ -4595,4 +4595,68 @@ window.__slAudio={build:build,BAR:BAR,state:st};
 </script><script>(function(){var i=document.getElementById('srvname');if(!i)return;try{i.value=localStorage.getItem('wi-name')||''}catch(e){}['keydown','keyup'].forEach(function(k){i.addEventListener(k,function(e){e.stopPropagation()})});i.addEventListener('input',function(){try{var v=i.value.replace(/[<>]/g,'').slice(0,16).trim();if(v)localStorage.setItem('wi-name',v)}catch(e){}})})();
 // a forum link such as /play?s=abcd goes straight into that server
 (function(){var c='';try{c=(new URLSearchParams(location.search).get('s')||'').toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,12)}catch(e){}if(c.length<3)return;var n=0,t=setInterval(function(){try{if(typeof srvJoin==='function'&&roomApi){clearInterval(t);srvJoin(c);return}}catch(e){}if(++n>60)clearInterval(t)},250)})();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(function(){})</script></body></html>
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(function(){})</script><script>// ===== Player accounts (website and installed app only) =====
+(function(){
+'use strict';
+var home=document.getElementById('slh'),box=home&&home.querySelector('.in');if(!box)return;
+var META='wi-acct',GUEST='wi-guest',SKIP=/^wi-(admin|admpw|acct|guest|srv|name|fx|chathide)$/,frozen=false,last='',busy=false,stopped=false,view='guest';
+function get(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function del(k){try{localStorage.removeItem(k)}catch(e){}}
+function meta(){try{return JSON.parse(get(META)||'null')}catch(e){return null}}
+function snap(){var o={};try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^wi-[a-z0-9]{1,16}$/.test(k)&&!SKIP.test(k))o[k]=localStorage.getItem(k)}}catch(e){}var s={};Object.keys(o).sort().forEach(function(k){s[k]=o[k]});return s}
+function wipe(){Object.keys(snap()).forEach(del)}
+// swap in another save, then restart the game on it. Nothing may write to storage in between
+function swapTo(data,after){wipe();Object.keys(data||{}).forEach(function(k){if(/^wi-[a-z0-9]{1,16}$/.test(k)&&!SKIP.test(k))set(k,String(data[k]))});after&&after();frozen=true;try{Storage.prototype.setItem=function(){};Storage.prototype.removeItem=function(){}}catch(e){}location.reload()}
+function api(o,keep){return fetch('/api/account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o),credentials:'same-origin',cache:'no-store',keepalive:!!keep}).then(function(r){return r.json().then(function(j){j.status=r.status;return j})}).catch(function(){return{status:0,error:'Could not reach the server. Try again in a moment.'}})}
+// ---- the panel on the Home screen
+var css=document.createElement('style');css.textContent='#acc{margin-top:22px;padding:16px;border-radius:16px;background:rgba(255,255,255,.08);text-align:left}#acc h3{margin:0;font-size:18px;color:#ffd23f}#acc p{margin:6px 0 0;min-height:0}#acc .er{color:#ffc2ac;min-height:20px}#acc .ab{display:flex;gap:10px;flex-wrap:wrap}#acc .ab button{flex:1 1 130px;width:auto;margin-top:12px;min-height:46px;font-size:16px}#acc input{width:100%;box-sizing:border-box;margin:0;display:block}#acc label{margin:12px 0 5px}#acc label.sh{display:flex;align-items:center;gap:9px;font-weight:500;font-size:14px}#acc label.sh input{width:20px;height:20px;flex:none;accent-color:#ffc233}#slh #acc .ln{background:none;min-height:40px;margin-top:6px;padding:0;font-size:14px;font-weight:600;text-decoration:underline;color:#c7d0ff}#acc .rc{font:800 21px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em;background:#fff;color:#10243a;padding:12px;border-radius:12px;margin-top:10px;text-align:center;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}#slh.acin label[for=slhn],#slh.acin .nr,#slh.acin #slhm{display:none}@media(max-height:480px){#acc{margin-top:12px}}';document.head.appendChild(css);
+var acc=document.createElement('div');acc.id='acc';var after=document.getElementById('slhc');after.parentNode.insertBefore(acc,after.nextSibling);
+var gl=home.querySelector('label[for=slhn]');if(gl)gl.textContent='Or play as a guest with this name';
+function el(t,x,c){var e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e}
+function btn(x,f,c){var b=el('button',x,c);b.type='button';b.onclick=f;return b}
+function row(){var d=el('div',null,'ab');for(var i=0;i<arguments.length;i++)d.appendChild(arguments[i]);return d}
+function form(title,note,fields,go,send,back,extra){
+ home.classList.add('acin');acc.textContent='';acc.appendChild(el('h3',title));if(note)acc.appendChild(el('p',note));var f=document.createElement('form'),inp={},pws=[];f.noValidate=true;
+ fields.forEach(function(q){var l=el('label',q[1]),i=document.createElement('input');i.id='ac-'+q[0];l.htmlFor=i.id;i.type=q[2]?'password':'text';i.autocomplete=q[3];i.name=q[3];i.maxLength=q[2]?100:q[4]||16;i.spellcheck=false;i.setAttribute('autocapitalize','none');if(q[2])pws.push(i);inp[q[0]]=i;f.appendChild(l);f.appendChild(i)});
+ var sl=el('label',null,'sh'),sc=document.createElement('input');sc.type='checkbox';sc.onchange=function(){pws.forEach(function(p){p.type=sc.checked?'text':'password'})};sl.appendChild(sc);sl.appendChild(document.createTextNode(pws.length>1?'Show passwords':'Show password'));f.appendChild(sl);
+ var er=el('p','','er');er.setAttribute('role','alert');f.appendChild(er);var ok=el('button',go,'go');ok.type='submit';f.appendChild(row(ok,btn('Cancel',back||function(){draw()})));if(extra)f.appendChild(extra);
+ f.onsubmit=function(e){e.preventDefault();if(ok.disabled)return;var v={};for(var k in inp)v[k]=inp[k].value;var bad=send(v,true);if(typeof bad==='string'){er.textContent=bad;return}er.textContent='';ok.disabled=true;ok.textContent='One moment...';send(v).then(function(m){if(m){er.textContent=m;ok.disabled=false;ok.textContent=go}})};
+ acc.appendChild(f);if(fields.length&&home.classList.contains('on'))inp[fields[0][0]].focus()}
+function showCode(code,then){home.classList.add('acin');acc.textContent='';acc.appendChild(el('h3','Write down your recovery code'));acc.appendChild(el('p','This is the only way back in if you forget your password. Take a screenshot or write it on paper. It is shown only once.'));acc.appendChild(el('div',code,'rc'));var cp=btn('Copy',function(){try{navigator.clipboard.writeText(code).then(function(){cp.textContent='Copied'},function(){})}catch(e){}});acc.appendChild(row(btn('I have saved it',then,'go'),cp))}
+function fail(j){return j.error||'Something went wrong. Try again.'}
+function signedIn(j,then){ // keep this device's own progress aside, then load the account
+ var m=meta();if(!m&&!get(GUEST))set(GUEST,JSON.stringify({d:snap(),n:get('wi-name')||''}));var fin=function(){swapTo(j.data,function(){set(META,JSON.stringify({u:j.u,rev:j.rev}));set('wi-name',j.u)})};if(j.recovery)showCode(j.recovery,fin);else fin()}
+function create(){form('Create your account','Pick a made-up username, not your real name. Your level, money and items on this device go into the account.',[['u','Username',0,'username'],['p','Password (8 or more characters)',1,'new-password'],['q','Type the password again',1,'new-password']],'Create account',function(v,check){
+  if(check){if(!/^[A-Za-z0-9_-]{3,16}$/.test(v.u.trim()))return'Usernames are 3 to 16 letters, numbers, - or _.';if(v.p.length<8)return'Use at least 8 characters for the password.';if(v.p!==v.q)return'The passwords do not match.';return}
+  var d=snap();return api({a:'signup',u:v.u,p:v.p,data:d}).then(function(j){if(!j.ok)return fail(j);last=JSON.stringify(d);stopped=false;del(GUEST);set(META,JSON.stringify({u:j.u,rev:j.rev}));set('wi-name',j.u);nameBoxes(j.u);showCode(j.recovery,function(){draw()})})})}
+function login(){var m=meta();form('Sign in',null,[['u','Username',0,'username'],['p','Password',1,'current-password']],'Sign in',function(v,check){if(check)return v.u.trim()&&v.p?undefined:'Type your username and password.';return api({a:'login',u:v.u,p:v.p}).then(function(j){if(!j.ok)return fail(j);signedIn(j)})},null,btn('Forgot password?',recover,'ln'));if(m&&m.u)document.getElementById('ac-u').value=m.u}
+function recover(){form('Forgot password','Use the recovery code you saved when you made the account.',[['u','Username',0,'username'],['r','Recovery code',0,'off',24],['p','New password (8 or more characters)',1,'new-password']],'Set new password',function(v,check){if(check)return!v.u.trim()||!v.r.trim()?'Type your username and recovery code.':v.p.length<8?'Use at least 8 characters for the password.':undefined;return api({a:'recover',u:v.u,r:v.r,p:v.p}).then(function(j){if(!j.ok)return fail(j);signedIn(j)})},login)}
+function changePw(){form('Change password',null,[['o','Current password',1,'current-password'],['p','New password (8 or more characters)',1,'new-password'],['q','Type the new password again',1,'new-password']],'Change password',function(v,check){if(check)return v.p.length<8?'Use at least 8 characters for the password.':v.p!==v.q?'The new passwords do not match.':undefined;return api({a:'password',p:v.o,n:v.p}).then(function(j){if(!j.ok)return fail(j);draw('Password changed. Other devices have been signed out.')})})}
+function remove(){form('Delete this account','This permanently deletes the account and everything saved in it. It cannot be undone.',[['p','Password',1,'current-password']],'Delete account',function(v,check){if(check)return v.p?undefined:'Type your password.';return api({a:'delete',p:v.p}).then(function(j){if(!j.ok)return fail(j);leave()})})}
+function leave(next){var g=null;try{g=JSON.parse(get(GUEST)||'null')}catch(e){}swapTo(g&&g.d,function(){del(GUEST);del(META);if(g&&g.n)set('wi-name',g.n);else del('wi-name');if(next)try{sessionStorage.setItem('sl-open',next)}catch(e){}})}
+function signOut(next){draw('Saving...');save(true).then(function(ok){if(!ok&&!stopped){draw('Could not save, so you are still signed in. Check your internet and try again.');return}api({a:'logout'}).then(function(j){if(j.status===0){draw(j.error);return}leave(next)})})}
+function nameBoxes(n){['srvname','slhn'].forEach(function(i){var e=document.getElementById(i);if(e)e.value=n})}
+function draw(note){var m=meta();acc.textContent='';home.classList.toggle('acin',!!m);
+ if(view==='off'){acc.appendChild(el('h3','Accounts are coming soon'));acc.appendChild(el('p','Soon you can make an account here and keep your progress on any device.'));return}
+ if(m&&!m.out){acc.appendChild(el('h3','Signed in as '+m.u));var p=el('p',note||(stopped?'This account was used on another device. Reload the page to get the newest save.':'Your progress saves to your account by itself.'));p.setAttribute('role','status');acc.appendChild(p);
+  acc.appendChild(row(btn('Sign out',function(){signOut('')}),btn('Create another account',function(){signOut('create')})));acc.appendChild(row(btn('Change password',changePw,'ln'),btn('Delete account',remove,'ln')))}
+ else{acc.appendChild(el('h3',m?'Please sign in again':'Your account'));acc.appendChild(el('p',note||(m?'You were signed out of '+m.u+'. Sign in to keep saving to it.':'Save your progress and play from any device.')));acc.appendChild(row(btn(m?'Sign in':'Create account',m?login:create,'go'),btn(m?'Not now':'Sign in',m?function(){leave()}:login)))}}
+// ---- saving
+function save(force,keep){var m=meta();if(frozen||stopped||!m||m.out||view==='off')return Promise.resolve(false);if(busy)return force?new Promise(function(ok){setTimeout(function(){ok(save(force,keep))},400)}):Promise.resolve(false);
+ var d=snap(),s=JSON.stringify(d);if(s===last)return Promise.resolve(true);busy=true;
+ return api({a:'save',rev:m.rev,data:d},keep).then(function(j){busy=false;if(frozen)return true;if(j.ok){last=s;m.rev=j.rev;set(META,JSON.stringify(m));return true}
+  if(j.newer){stopped=true;draw();try{msg('This account is being used on another device. Reload to get the newest save.',6000)}catch(e){}}
+  else if(j.signedOut){m.out=1;set(META,JSON.stringify(m));draw()}return false})}
+setInterval(function(){if(!document.hidden)save()},20000);
+document.addEventListener('visibilitychange',function(){if(document.hidden)save(false,true)});addEventListener('pagehide',function(){save(false,true)});
+// ---- start: is anyone signed in, and is there a newer save from another device?
+(function(){var m=meta();draw();
+ (m&&!m.out?api({a:'me',u:m.u,rev:m.rev}):fetch('/api/account',{cache:'no-store'}).then(function(r){return r.json()}).catch(function(){return{}})).then(function(j){
+  if(j.off){view='off';draw();return}
+  if(m&&!m.out){if(j.signedOut){m.out=1;set(META,JSON.stringify(m));draw();return}if(j.ok&&j.data){swapTo(j.data,function(){set(META,JSON.stringify({u:j.u,rev:j.rev}));set('wi-name',j.u)});return}if(j.ok){set('wi-name',j.u);save()}}   // one save now, so a device left idle has nothing new to send later
+  var o='';try{o=sessionStorage.getItem('sl-open')||'';sessionStorage.removeItem('sl-open')}catch(e){}if(o==='create'){home.classList.add('on');create()}
+ })})();
+var hb=document.getElementById('slhome');if(hb)hb.addEventListener('click',function(){if(!acc.querySelector('form,.rc'))draw()});
+})();
+</script></body></html>

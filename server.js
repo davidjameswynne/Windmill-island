@@ -16,6 +16,7 @@ const server = http.createServer((req, res) => {
   if (url === '/') return send('site.html', 'text/html; charset=utf-8');
   if (url === '/chat') return send('chat.html', 'text/html; charset=utf-8');
   if (url === '/api/chat') return chatApi(req, res);
+  if (url === '/api/account') return accountApi(req, res);
   if (url === '/play' || url === '/index.html') return send('index.html', 'text/html; charset=utf-8');
   if (url === '/manifest.webmanifest') return send('manifest.webmanifest', 'application/manifest+json');
   if (url === '/sw.js') return send('sw.js', 'application/javascript');
@@ -32,6 +33,7 @@ let chatAll = 60;
 const LINKY = /(https?:|www\.|\b[a-z0-9-]+\.(com|net|org|io|gg|co|nz|me|xyz|link|app|dev|tv|ru|info)\b|discord|[^\s@]+@[^\s@]+)/i;
 const PHONE = /(?:\+?\d[\s().-]*){8,}/;
 const BAD = /\b(f+u+c+k\w*|motherf\w*|sh[i1]+t\w*|c+u+n+t\w*|b[i1]tch\w*|n[i1]gg\w*|f[a4]gg?\w*|wh[o0]re\w*|slut\w*|r[a4]pe\w*|p[o0]rn\w*|kys|retard\w*)\b/gi;
+const accountApi = require('./accounts.js')({ link: process.env.DATABASE_URL || '', badWord: n => { BAD.lastIndex = 0; const hit = BAD.test(n.replace(/[_-]/g, ' ')); BAD.lastIndex = 0; return hit || /fuck|shit|cunt|n[i1]gg|f[a4]gg|porn|rapist/i.test(n); } });
 const isHost = req => { const k = String(req.headers['x-host-key'] || ''); const a = Buffer.from(k), b = Buffer.from(ADMIN_KEY); return !!ADMIN_KEY && a.length === b.length && crypto.timingSafeEqual(a, b); };
 function chatApi(req, res) {
   const out = (code, o) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(o)); };

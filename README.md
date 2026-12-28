@@ -37,3 +37,7 @@ The Server 1 and Server 2 quick buttons use the codes mill-k7x2 and isle-q9m4.
 - Progress (levels, items) is saved in each player's own browser.
 - Each player runs their own enemies and bosses. Players can see each other but fights are not shared.
 - The Ronaldo, Messi and Neymar names are in the game. Rename them before posting it publicly.
+
+## Player accounts
+Accounts are off until the server has a database. Set the environment variable `DATABASE_URL` to a Postgres connection link
+(for example from neon.com). The tables are made automatically. Passwords are stored scrambled (scrypt), never as plain text.
