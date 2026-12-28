@@ -4100,9 +4100,12 @@ function auraUpdate(now){if(!aura){aura=new THREE.Group();aura.position.set(0,1.
  aura.visible=ultimate;if(!ultimate)return;const u=aura.userData,k=1+Math.sin(now/120)*.07;u.shell.scale.set(k,k,k);u.core.scale.set(2.1-k,2.1-k,2.1-k);u.ring.rotation.z+=.05;
  u.fl.forEach((f,i)=>{const ph=(now/700+i*.37)%1;f.position.y=-1.4+ph*3.6;const q=1-ph*.8;f.scale.set(q,q,q)})}
 const hsh=t=>{let h=5381;for(let i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return String(h)};
+let admPw='';   // '' = normal, 'change' = new passcode form, 'forgot' = reset with the admin code
 function admRender(){const b=$('admbody');let pw='';try{pw=localStorage.getItem('wi-admpw')||''}catch(e){}
- if(!admAuthed)b.innerHTML='<small>'+(pw?'Enter your passcode':'Create a passcode. Only you will know it.')+'</small><input id="admpw" type="password" placeholder="Passcode" autocomplete="off"><div id="admerr"></div><button id="admgo">'+(pw?'Unlock':'Save passcode')+'</button>';
- else b.innerHTML='<button data-c="all">Give EVERYTHING (all items)</button><button data-c="lv">Give 700 levels</button><button data-c="cash1">Give +$100,000</button><button data-c="cash">Give $1,000,000</button><button data-c="giveplayer">Give admin to a player (then tap them)</button><button data-c="takeplayer">Remove admin from a player (then tap them)</button><button data-c="perm">Give admin code (for people not online)</button>'+(admPerm?'<button data-c="unperm">Remove my permanent admin (this device)</button>':'')+'<button data-c="sum">Summon all players to my server</button><button data-c="ult" class="'+(ultimate?'on':'')+'">Ultimate: '+(ultimate?'ON':'OFF')+'</button><button data-c="fly" class="'+(flying?'on':'')+'">Fly: '+(flying?'ON':'OFF')+'</button>'}
+ const fld=(id,l)=>'<input id="'+id+'" type="password" placeholder="'+l+'" aria-label="'+l+'" autocomplete="off">',two=fld('admn1','New passcode')+fld('admn2','Type it again');
+ if(admPw)b.innerHTML='<small>'+(admPw==='change'?'Change your passcode':'Reset with your admin code')+'</small>'+fld('admo',admPw==='change'?'Current passcode':'Admin code')+two+'<div id="admerr" role="status"></div><button id="admsv">Save new passcode</button><button id="admcn">Cancel</button>';
+ else if(!admAuthed)b.innerHTML='<small>'+(pw?'Enter your passcode':'Create a passcode. Only you will know it.')+'</small><input id="admpw" type="password" placeholder="Passcode" autocomplete="off"><div id="admerr"></div><button id="admgo">'+(pw?'Unlock':'Save passcode')+'</button>'+(pw?'<button id="admfg">Forgot passcode?</button>':'');
+ else b.innerHTML='<button data-c="all">Give EVERYTHING (all items)</button><button data-c="lv">Give 700 levels</button><button data-c="cash1">Give +$100,000</button><button data-c="cash">Give $1,000,000</button><button data-c="giveplayer">Give admin to a player (then tap them)</button><button data-c="takeplayer">Remove admin from a player (then tap them)</button><button data-c="perm">Give admin code (for people not online)</button>'+(admPerm?'<button data-c="unperm">Remove my permanent admin (this device)</button>':'')+'<button data-c="chpw">Change passcode</button><button data-c="sum">Summon all players to my server</button><button data-c="ult" class="'+(ultimate?'on':'')+'">Ultimate: '+(ultimate?'ON':'OFF')+'</button><button data-c="fly" class="'+(flying?'on':'')+'">Fly: '+(flying?'ON':'OFF')+'</button>'}
 function giveAll(){try{w5GiveAll()}catch(e){}capeOwned=helmOwned=tailOwned=hakiOwned=neyOwned=zombieOwned=true;capeOn=helmOn=tailOn=hakiOn=neyOn=true;
  nyOwned=admOwned=spdOwned=banOwned=trlOwned=trxOwned=dragonOwned=yetiOwned=gasOwned=lightOwned=darkOwned=chocoOwned=scyOwned=loomOwned=pendOwned=stickOwned=claudeOwned=bladeOwned=boneOwned=gunOwned=candyOwned=weatherOwned=armOwned=brOwned=true;
  boneOn=bladeOn=gunOn=candyOn=false;weatherOn=true;armOn=brOn=true;
@@ -4119,15 +4122,20 @@ window.addEventListener('pointerdown',e=>{if(!giveAdm)return;if(e.target&&e.targ
  giveAdm=false;const nr=netRoom||roomApi,to=best.id,t=Date.now();try{const rv=admAct==='take';nr.presence({ag:{to,n:++agN,t,p:hsh(ADMC+'|'+to+'|'+t+(rv?'|x':'')),r:rv?1:0}}).catch(()=>{});setTimeout(()=>{try{nr.presence({ag:null}).catch(()=>{})}catch(x){}},12000)}catch(x){}
  puff(best.x,2,best.z,16);msg(admAct==='take'?'Removed admin from '+best.name:'Gave admin to '+best.name+' permanently!',3500)},true);
 function openAdmin(){if(!isOwner){const v=(window.prompt('Enter admin code to become a permanent admin on this device:')||'').trim().toUpperCase();if(!v)return;if(hsh(v)===ADMH){admPerm=true;try{localStorage.setItem('wi-admin','1')}catch(e){}isOwner=true;msg('You are now a permanent admin on this device!',4000);try{lvEnforce()}catch(e){}openAdmin()}else msg('Wrong admin code',2500);return}$('admbtn').style.display='none';admOpen=true;jv.x=0;jv.y=0;$('adm').style.display='flex';admRender()}
-function closeAdmin(){$('admbtn').style.display=isOwner?'block':'none';admOpen=false;$('adm').style.display='none'}
+function closeAdmin(){admPw='';$('admbtn').style.display=isOwner?'block':'none';admOpen=false;$('adm').style.display='none'}
 $('lv').addEventListener('pointerdown',e=>e.stopPropagation());
 $('lv').addEventListener('click',()=>{const n=performance.now();lvTaps=n-lvT<1500?lvTaps+1:1;lvT=n;if(lvTaps>=5){lvTaps=0;openAdmin()}});
 $('adm').addEventListener('pointerdown',e=>e.stopPropagation());$('admbtn').addEventListener('pointerdown',e=>e.stopPropagation());$('admbtn').addEventListener('click',openAdmin);$('admx').addEventListener('click',closeAdmin);
+function admSavePw(){const e=$('admerr'),o=$('admo').value,a=$('admn1').value;let pw='';try{pw=localStorage.getItem('wi-admpw')||''}catch(x){}
+ if(admPw==='change'?hsh(o)!==pw:hsh(o.trim().toUpperCase())!==ADMH){e.textContent=admPw==='change'?'Current passcode is wrong':'Admin code is wrong';return}
+ if(a.length<3){e.textContent='Use at least 3 characters';return}if(a!==$('admn2').value){e.textContent='The new passcodes do not match';return}
+ try{localStorage.setItem('wi-admpw',hsh(a))}catch(x){e.textContent='Could not save on this device';return}admPw='';admAuthed=true;admRender();msg('Admin passcode changed on this device',3000)}
 function admGo(){const v=$('admpw').value,e=$('admerr');let pw='';try{pw=localStorage.getItem('wi-admpw')||''}catch(x){}
  if(pw){if(hsh(v)===pw){admAuthed=true;admRender()}else e.textContent='Wrong passcode'}
  else{if(v.length<3){e.textContent='Use at least 3 characters';return}try{localStorage.setItem('wi-admpw',hsh(v))}catch(x){}admAuthed=true;admRender()}}
-$('admbody').addEventListener('click',e=>{const t=e.target;if(!t||!t.getAttribute)return;if(t.id==='admgo')return admGo();const c=t.getAttribute('data-c');if(!c)return;
- if(c==='giveplayer')giveAdminStart('give');
+$('admbody').addEventListener('click',e=>{const t=e.target;if(!t||!t.getAttribute)return;if(t.id==='admgo')return admGo();if(t.id==='admsv')return admSavePw();if(t.id==='admcn'||t.id==='admfg'){admPw=t.id==='admfg'?'forgot':'';return admRender()}const c=t.getAttribute('data-c');if(!c)return;
+ if(c==='chpw')admPw='change';
+ else if(c==='giveplayer')giveAdminStart('give');
  else if(c==='takeplayer')giveAdminStart('take');
  else if(c==='perm'){const k='ADMIN-H6CB-4FTQ';try{navigator.clipboard.writeText(k)}catch(e){}window.prompt('Give this code to the person. They tap the level number 5 times and type it in. Admin then stays on their device permanently:',k)}
  else if(c==='unperm'){admPerm=false;try{localStorage.removeItem('wi-admin')}catch(e){}isOwner=false;msg('Permanent admin removed on this device; reload to apply',3500);closeAdmin()}
@@ -4139,7 +4147,7 @@ $('admbody').addEventListener('click',e=>{const t=e.target;if(!t||!t.getAttribut
  else if(c==='ult'){ultimate=!ultimate;msg(ultimate?'ULTIMATE! One-shot everything':'Ultimate off',2500)}
  else if(c==='fly'){flying=!flying;vy=0;if(flying)py+=1.5;$('down').style.display=flying?'block':'none';msg(flying?'Fly mode: hold Jump to rise, Down to descend':'Fly off',3000)}
  admRender()});
-$('admbody').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='admpw')admGo()});
+$('admbody').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target){if(e.target.id==='admpw')admGo();else if(e.target.tagName==='INPUT')admSavePw()}});
 ['jump','down'].forEach(id=>{const el=$(id);el.addEventListener('pointerdown',()=>{if(id==='jump')jumpHeld=true;else downHeld=true});el.addEventListener('pointerup',()=>{if(id==='jump')jumpHeld=false;else downHeld=false});el.addEventListener('pointercancel',()=>{jumpHeld=false;downHeld=false})});
 $('down').addEventListener('pointerdown',e=>e.stopPropagation());
 addEventListener('pointerup',()=>{jumpHeld=false;downHeld=false});
