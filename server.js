@@ -146,6 +146,10 @@ function cleanPres(p) {
   if (p.dk && typeof p.dk === 'object') { const n = num(p.dk.n, 0, 1e9), by = str(p.dk.by, 24); if (n !== null && by) o.dk = { by, n: Math.floor(n) }; }
   if (p.ag && typeof p.ag === 'object') { const n = num(p.ag.n, 0, 1e15), t = num(p.ag.t, 0, 1e15), to = str(p.ag.to, 24), pr = str(p.ag.p, 24); if (n !== null && t !== null && to && pr) o.ag = { to, n: Math.floor(n), t: Math.floor(t), p: pr }; if (o.ag && p.ag.r === 1) o.ag.r = 1; }
   if (p.cm && typeof p.cm === 'object') { const n = num(p.cm.n, 0, 1e12), t = str(p.cm.t, 120); if (n !== null && t) o.cm = { t, n: Math.floor(n) }; }
+  // how they look and which moves they have made, so other devices can replay them
+  for (const k of ['pc', 'kc', 'jc', 'dc', 'sc']) { const n = num(p[k], 0, 1e9); if (n) o[k] = Math.floor(n); }
+  for (const k of ['ph', 'jk', 'zb', 'iv', 'si', 'gr']) { const n = num(p[k], 0, 3); if (n || k === 'gr') o[k] = Math.floor(n || 0); }
+  for (const k of ['g', 'fm', 'fe', 'sk']) { const t = typeof p[k] === 'string' ? p[k].slice(0, k === 'g' ? 36 : 10) : ''; if (/^[a-z0-9]+$/.test(t)) o[k] = t; }
   const a = str(p.a, 12); if (a) o.a = a; const nm = str(p.nm, 16).trim(); if (nm) o.nm = nm;
   return o;
 }
@@ -154,8 +158,8 @@ function handle(c, s) {
   let m; try { m = JSON.parse(s); } catch (e) { return; }
   if (!m || typeof m !== 'object') return;
   if (m.t === 'join') { if (!join(c, m.room)) c.send({ t: 'denied', room: String(m.room).slice(0, 48) }); }
-  else if (m.t === 'leave') { if (c.rooms.has(m.room)) leave(c, m.room); }
-  else if (m.t === 'pres') { if (c.rooms.has(m.room)) { c.pres.set(m.room, cleanPres(m.p)); dirty.add(m.room); } }
+  else if (m.t === 'leave') { if (c.last) c.last.delete(m.room); if (c.rooms.has(m.room)) leave(c, m.room); }
+  else if (m.t === 'pres') { if (c.rooms.has(m.room)) { const n = cleanPres(m.p), j = JSON.stringify(n), b = c.last || (c.last = new Map()); if (b.get(m.room) !== j) { b.set(m.room, j); c.pres.set(m.room, n); dirty.add(m.room); } } }
   else if (m.t === 'auth') { c.authed = !!ADMIN_KEY && typeof m.key === 'string' && m.key.length === ADMIN_KEY.length && crypto.timingSafeEqual(Buffer.from(m.key), Buffer.from(ADMIN_KEY)); c.send({ t: 'auth', ok: c.authed }); }
   else if (m.t === 'emit') {
     if (m.topic !== 'summon' || !c.authed || !c.rooms.has(m.room)) return;           // only the host may summon
